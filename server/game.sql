@@ -77,11 +77,13 @@ begin
  return jsonb_build_object('id',(extract(epoch from clock_timestamp())*1000000)::bigint+floor(random()*1000)::int,'slot',slot,'lv',lv,'rar',rar,'name',nm,'st',st);
 end $$;
 
-create or replace function drop_item(lid int, p_lv int) returns void language plpgsql as $$
+create or replace function drop_item(lid int, p_lv int) returns void language plpgsql as $$ begin perform drop_item2(lid,p_lv,null); end $$;
+-- 등급 확률은 루틴 RPG와 같음: 일반 60%, 희귀 30%, 영웅 9%, 전설 1%. 검 수호 몬스터(보스)는 반드시 영웅 이상.
+create or replace function drop_item2(lid int, p_lv int, p_grade int) returns void language plpgsql as $$
 declare r numeric; rar int; it jsonb; l lords; slot text;
 begin
- if random()>.35+p_lv*.03 then return; end if;
- r:=random()*100; rar:=case when r<least(4,p_lv*.4) then 3 when r<6+p_lv*1.2 then 2 when r<30+p_lv*2 then 1 else 0 end;
+ if p_grade is null and random()>.35+p_lv*.03 then return; end if;
+ r:=random()*100; rar:=coalesce(p_grade, case when r<1 then 3 when r<10 then 2 when r<40 then 1 else 0 end);
  slot:=(array['head','chest','arms','legs','weapon','shield','neck','ear'])[1+floor(random()*8)::int];
  it:=mk_item(slot,p_lv,rar); select * into l from lords where id=lid;
  if jsonb_array_length(l.hero->'bag')>=20 then update lords set food=food+20+p_lv*10*(rar+1) where id=lid; return; end if;
