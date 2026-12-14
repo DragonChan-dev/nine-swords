@@ -82,7 +82,7 @@ declare rar int; it jsonb; l lords; slot text;
 begin
  if p_grade is null and random()>.35+p_lv*.03 then return; end if;
  rar:=coalesce(p_grade, roll_rar());
- slot:=(array['head','chest','arms','legs','weapon','shield','neck','ear'])[1+floor(random()*8)::int];
+ slot:=(array['head','chest','arms','legs','weapon','shield','neck','ear','ring'])[1+floor(random()*9)::int];
  it:=mk_item(slot,p_lv,rar); select * into l from lords where id=lid;
  if jsonb_array_length(l.hero->'bag')>=20 then update lords set food=food+20+p_lv*10*(rar+1) where id=lid; return; end if;
  update lords set hero=jsonb_set(hero,'{bag}',jsonb_build_array(it)||(hero->'bag')) where id=lid;
@@ -182,12 +182,12 @@ declare lid int; l lords; cost int; rar int; slot text; it jsonb;
 begin
  lid:=lord_of(p_secret); perform settle(lid); select * into l from lords where id=lid;
  slot:=nullif(p_slot,'');
- if slot is not null and slot not in('head','chest','arms','legs','weapon','shield','neck','ear') then return '없는 부위예요.'; end if;
+ if slot is not null and slot not in('head','chest','arms','legs','weapon','shield','neck','ear','ring') then return '없는 부위예요.'; end if;
  cost:=case when slot is null then 120 else 180 end;
  if l.gold<cost then return '골드가 모자라요.'; end if;
  if jsonb_array_length(l.hero->'bag')>=20 then return '가방이 가득 찼어요.'; end if;
  rar:=roll_rar(); if rar<2 and l.forge_n+1>=20 then rar:=2; end if;
- if slot is null then slot:=(array['head','chest','arms','legs','weapon','shield','neck','ear'])[1+floor(random()*8)::int]; end if;
+ if slot is null then slot:=(array['head','chest','arms','legs','weapon','shield','neck','ear','ring'])[1+floor(random()*9)::int]; end if;
  it:=mk_item(slot,greatest(l.lv,l.hlv/3),rar);
  update lords set gold=gold-cost, forge_n=case when rar>=2 then 0 else forge_n+1 end, hero=jsonb_set(hero,'{bag}',jsonb_build_array(it)||(hero->'bag')) where id=lid;
  if rar=3 then perform bump(lid,'legend',1); perform check_ach(lid); end if;
@@ -469,7 +469,7 @@ begin
  if v_c is null then select a.id into v_c from tiles a where a.kind='plain' and a.lord is null and not a.ash and not a.hid order by random() limit 1; end if;
  first:=case p_cls when 'knight' then 'shield' when 'archer' then 'arms' when 'builder' then 'head' else 'neck' end;
  v_hero:=jsonb_build_object('cls',p_cls,'face',left(coalesce(p_face,'🧔'),4),'hp',base_st(p_cls,'hp'),
-  'eq',jsonb_build_object('head',null,'chest',null,'arms',null,'legs',null,'weapon',mk_item('weapon',1,0),'shield',null,'neck',null,'ear1',null,'ear2',null),
+  'eq',jsonb_build_object('head',null,'chest',null,'arms',null,'legs',null,'weapon',mk_item('weapon',1,0),'shield',null,'neck',null,'ear',null,'ring1',null,'ring2',null),
   'bag',jsonb_build_array(mk_item(first,1,0)));
  insert into lords(name,h,castle,hero,shield_until,pot) values(p_name,p_house,v_c,v_hero,now()+interval '7 days','{"hp20":2}') returning id into lid;
  insert into lord_keys(lord_id) values(lid) returning secret into s;

@@ -203,7 +203,7 @@ begin
  lid:=lord_of(p_secret); perform settle(lid); select * into l from lords where id=lid; bag:=l.hero->'bag';
  select v, o-1 into it, idx from jsonb_array_elements(bag) with ordinality e(v,o) where (v->>'id')::bigint=p_item;
  if it is null then return '가방에 없는 장비예요.'; end if;
- k:=it->>'slot'; if k='ear' then k:=case when jsonb_typeof(l.hero->'eq'->'ear1')<>'object' then 'ear1' when jsonb_typeof(l.hero->'eq'->'ear2')<>'object' then 'ear2' else 'ear1' end; end if;
+ k:=it->>'slot'; if k='ring' then k:=case when jsonb_typeof(l.hero->'eq'->'ring1') is distinct from 'object' then 'ring1' when jsonb_typeof(l.hero->'eq'->'ring2') is distinct from 'object' then 'ring2' else 'ring1' end; end if;
  bag:=bag-idx;
  if jsonb_typeof(l.hero->'eq'->k)='object' then bag:=jsonb_build_array(l.hero->'eq'->k)||bag; end if;
  update lords set hero=jsonb_set(jsonb_set(hero,'{bag}',bag),array['eq',k],it) where id=lid; return '';
@@ -242,7 +242,7 @@ begin
  if v_c is null then select a.id into v_c from tiles a where a.kind='plain' and a.lord is null and not a.ash and not a.hid order by random() limit 1; end if;
  first:=case p_cls when 'knight' then 'shield' when 'archer' then 'arms' when 'builder' then 'head' else 'neck' end;
  v_hero:=jsonb_build_object('cls',p_cls,'face',left(coalesce(p_face,'🧔'),4),'hp',base_st(p_cls,'hp'),
-  'eq',jsonb_build_object('head',null,'chest',null,'arms',null,'legs',null,'weapon',mk_item('weapon',1,0),'shield',null,'neck',null,'ear1',null,'ear2',null),
+  'eq',jsonb_build_object('head',null,'chest',null,'arms',null,'legs',null,'weapon',mk_item('weapon',1,0),'shield',null,'neck',null,'ear',null,'ring1',null,'ring2',null),
   'bag',jsonb_build_array(mk_item(first,1,0)));
  insert into lords(name,h,castle,hero,shield_until) values(p_name,p_house,v_c,v_hero,now()+interval '3 hours') returning id into lid;
  insert into lord_keys(lord_id) values(lid) returning secret into s;

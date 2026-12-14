@@ -64,7 +64,7 @@ end $$;
 create or replace function mk_item(slot text, lv int, rar int) returns jsonb language plpgsql as $$
 declare a text; b text; st jsonb:='{}'; nm text; k text; m numeric; base int; names text[]; ks text[]; ms numeric[]; i int;
 begin
- select x[1],x[2] into a,b from (select case slot when 'head' then array['def','hp'] when 'chest' then array['hp','def'] when 'arms' then array['atk','def'] when 'legs' then array['hp','def'] when 'weapon' then array['atk','atk'] when 'shield' then array['def','hp'] when 'neck' then array['xp','loot'] else array['atk','xp'] end x) s;
+ select x[1],x[2] into a,b from (select case slot when 'head' then array['def','hp'] when 'chest' then array['hp','def'] when 'arms' then array['atk','def'] when 'legs' then array['hp','def'] when 'weapon' then array['atk','atk'] when 'shield' then array['def','hp'] when 'neck' then array['xp','loot'] when 'ring' then array['atk','hp'] else array['atk','xp'] end x) s;
  ks:=array[a]; ms:=array[1.0];
  if rar>=1 then ks:=ks||b; ms:=ms||0.6; end if;
  if rar>=3 then ks:=ks||(array['atk','def','cap','xp'])[1+floor(random()*4)::int]; ms:=ms||0.5; end if;
@@ -72,7 +72,7 @@ begin
   base:=case when k='hp' then 10+lv*5 when k='cap' then 4+lv*2 when k in('xp','loot') then 3+lv else 2+lv end;
   st:=jsonb_set(st,array[k],to_jsonb(coalesce((st->>k)::int,0)+round(base*m*(1+rar*.6))::int));
  end loop;
- names:=case slot when 'head' then array['가죽 투구','철 투구','뿔 투구','왕관 투구'] when 'chest' then array['누비 갑옷','사슬 갑옷','판금 갑옷','용비늘 갑옷'] when 'arms' then array['가죽 팔보호대','철 팔갑','가시 팔갑','불꽃 팔갑'] when 'legs' then array['천 각반','가죽 다리갑','철 다리갑','그림자 다리갑'] when 'weapon' then array['낡은 검','강철 검','룬 검','봉인의 대검'] when 'shield' then array['나무 방패','철 방패','문장 방패','거인의 방패'] when 'neck' then array['조개 목걸이','은 목걸이','달빛 목걸이','태고의 목걸이'] else array['구리 귀걸이','은 귀걸이','핏빛 귀걸이','고룡의 귀걸이'] end;
+ names:=case slot when 'head' then array['가죽 투구','철 투구','뿔 투구','왕관 투구'] when 'chest' then array['누비 갑옷','사슬 갑옷','판금 갑옷','용비늘 갑옷'] when 'arms' then array['가죽 팔보호대','철 팔갑','가시 팔갑','불꽃 팔갑'] when 'legs' then array['천 각반','가죽 다리갑','철 다리갑','그림자 다리갑'] when 'weapon' then array['낡은 검','강철 검','룬 검','봉인의 대검'] when 'shield' then array['나무 방패','철 방패','문장 방패','거인의 방패'] when 'neck' then array['조개 목걸이','은 목걸이','달빛 목걸이','태고의 목걸이'] when 'ring' then array['구리 반지','은 반지','룬 반지','왕의 인장 반지'] else array['구리 귀걸이','은 귀걸이','핏빛 귀걸이','고룡의 귀걸이'] end;
  nm:=names[1+least(3,lv/4+case when rar>=2 then 1 else 0 end)];
  return jsonb_build_object('id',(extract(epoch from clock_timestamp())*1000000)::bigint+floor(random()*1000)::int,'slot',slot,'lv',lv,'rar',rar,'name',nm,'st',st);
 end $$;
@@ -84,7 +84,7 @@ declare r numeric; rar int; it jsonb; l lords; slot text;
 begin
  if p_grade is null and random()>.35+p_lv*.03 then return; end if;
  r:=random()*100; rar:=coalesce(p_grade, case when r<0.1 then 3 when r<7.1 then 2 when r<37.1 then 1 else 0 end);
- slot:=(array['head','chest','arms','legs','weapon','shield','neck','ear'])[1+floor(random()*8)::int];
+ slot:=(array['head','chest','arms','legs','weapon','shield','neck','ear','ring'])[1+floor(random()*9)::int];
  it:=mk_item(slot,p_lv,rar); select * into l from lords where id=lid;
  if jsonb_array_length(l.hero->'bag')>=20 then update lords set food=food+20+p_lv*10*(rar+1) where id=lid; return; end if;
  update lords set hero=jsonb_set(hero,'{bag}',jsonb_build_array(it)||(hero->'bag')) where id=lid;
