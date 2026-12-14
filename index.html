@@ -169,7 +169,18 @@ const defM=l=>(1+.15*l.b.wall+(l.hero.cls==='knight'?.15:0))*(guardOn(l)?1.5:1);
 const troopCap=l=>60+30*l.b.barracks+20*l.lv+eqSt(l,'cap');
 const tileCap=l=>3+2*l.lv;
 const disc=l=>(l.hero.cls==='builder'?.75:1)*(1-Math.min(.4,.02*skl(l,'int')))*(l.buff&&l.buff.k==='repair'?.5:1);
-const warTime=()=>W0.act===1&&new Date(Date.now()+9*3600e3).getUTCHours()===21;
+const HS=()=>W0.hs||{};const warH=()=>HS().wh||1;
+const warTime=()=>{const h=new Date(Date.now()+9*3600e3).getUTCHours();return W0.act===1&&h>=21&&h<=20+warH()};
+const warTxt=()=>`밤 9시~${9+warH()}시`;
+const emberOf=h=>!!(HS().ember||[])[h];const rivalOf=h=>{const r=(HS().rival||[])[h];return r==null||r<0?-1:r};
+// 힘 보정 (서버 bal_m과 같음): 약자 보너스 · 패권 견제 · 재기의 불씨
+function balM(l,o){const hs=HS();if(!hs.sw)return{m:1,why:[]};let m=1;const why=[];const ms=hs.sw[l.h],os=hs.sw[o.h],mp=hs.pow[l.h],op=hs.pow[o.h];
+ if(os>ms){const b=Math.min(.5,.1*(os-ms));m+=b;why.push(`검이 더 많은 가문 +${Math.round(b*100)}%`)}
+ if(op>mp*1.5){m+=.15;why.push('강한 가문 상대 +15%')}
+ if(hs.dom===o.h){m+=.25;why.push('패권 견제 +25%')}
+ if(emberOf(l.h)){m+=.2;why.push('재기의 불씨 +20%')}
+ if(emberOf(o.h)&&!emberOf(l.h)){m/=1.2;why.push('무너진 가문은 끈질겨요 -17%')}
+ return{m:Math.min(m,2),why}}
 const tilesOf=id=>T.filter(t=>t.lord===id);
 // 시간에 따라 쌓인 값 (화면 표시용)
 function est(l){
@@ -239,10 +250,10 @@ function renderPanels(){
  const l=me();if(!l)return;const e=est(l);const war=warTime();
  $('#top').innerHTML=`<div class="me"><span style="font-size:30px;line-height:1">${l.hero.face}</span><img src="${IMG[H[l.h].k]}" alt=""><div><div><b>${nameOf(l,crowns())}</b> <span class="mut">${H[l.h].n}</span> · <span class="lv">성 Lv ${l.lv}</span> · <span class="lv">⭐ 주인공 Lv ${l.hlv||1}</span></div><div class="xp" title="경험치"><i style="width:${l.lv>=20?100:Math.round(l.xp/needXp(l.lv)*100)}%"></i></div></div></div>
  <div class="res"><span>🪙 골드 <b>${l.gold??0}</b></span><span>⚔️ 병사 <b>${e.troops}</b>/${troopCap(l)}</span><span>🌾 식량 <b>${e.food}</b></span><span>⛓️ 철 <b>${e.iron}</b></span><span>⚡ 행동력 <b>${e.st}</b>/10</span><span>🗺️ 땅 <b>${tilesOf(ME).length}</b>/${tileCap(l)}</span>${l.shield_until&&new Date(l.shield_until)>new Date()?`<span>🛡️ 보호막 ${left(l.shield_until)}</span>`:''}${l.swords?`<span>🗡️ 검 ${l.swords}</span>`:''}${curseOn(l)?`<span style="color:#ff9a7b">${CURSE[l.curse.k][0]} ${left(l.curse.until)}</span>`:''}${l.ret_until&&new Date(l.ret_until)>new Date()?`<span style="color:#9fe09f">🕯️ 복귀 보상 ${left(l.ret_until)}</span>`:''}</div>
- <div id="clock" class="${war?'war':''}">${W0.act===2?'🔥 2막: 마신 부활':war?'⚔️ 지금은 검의 시간 (밤 9시~10시)':'검의 시간: 매일 밤 9시~10시'} · 접속 중 영주 ${[...L.values()].filter(x=>Date.now()-new Date(x.last_seen)<600000).length}명</div>`;
+ <div id="clock" class="${war?'war':''}">${W0.act===2?'🔥 2막: 마신 부활':war?`⚔️ 지금은 검의 시간 (${warTxt()})`:`검의 시간: 매일 ${warTxt()}`}${rivalOf(l.h)>=0?` · ⚔️ 오늘의 숙적: <b style="color:${H[rivalOf(l.h)].c}">${H[rivalOf(l.h)].n}</b> (이기면 보상 2배)`:''}${emberOf(l.h)?' · 🔥 우리 가문 재기 중':''} · 접속 중 영주 ${[...L.values()].filter(x=>Date.now()-new Date(x.last_seen)<600000).length}명</div>`;
  renderSel();renderHero();renderQuest();renderTown();renderSwords();renderCastle();renderRank();renderTitles();
  $('#log').innerHTML=LOG.map(x=>`<div class="${x.hi?'hi':''}">${esc(x.msg)}</div>`).join('')||'아직 소식이 없어요.';
- $('#houses').innerHTML=H.map((x,i)=>{const ls=[...L.values()].filter(y=>y.h===i);return`<div style="display:flex;gap:6px;align-items:center;margin:2px 0"><img src="${IMG[x.k]}" width="20" height="20" style="border-radius:50%" alt=""><span style="color:${x.c};font-weight:700;flex:1">${x.n}</span><span>🗡️${swordsOf(i)}</span><span style="width:84px;text-align:right">영주 ${ls.length}명</span></div>`}).join('');
+ $('#houses').innerHTML=H.map((x,i)=>{const ls=[...L.values()].filter(y=>y.h===i);return`<div style="display:flex;gap:6px;align-items:center;margin:2px 0"><img src="${IMG[x.k]}" width="20" height="20" style="border-radius:50%" alt=""><span style="color:${x.c};font-weight:700;flex:1">${x.n}</span><span>${HS().dom===i?'👑 ':''}${emberOf(i)?'🥀 ':''}${me()&&rivalOf(me().h)===i?'⚔️ ':''}🗡️${swordsOf(i)}</span><span style="width:56px;text-align:right">땅 ${(HS().tiles||[])[i]??0}</span><span style="width:64px;text-align:right">영주 ${ls.length}명</span></div>`}).join('')+'<p class="mut" style="font-size:12px;margin-top:6px">👑 패권(검 5자루+, 다른 가문이 칠 때 +25%) · 🥀 무너지는 중(재기의 불씨) · ⚔️ 오늘의 숙적. 검이 더 많은 가문을 치면 1자루 차이마다 +10%.</p>';
  const db=$('#demonbox');if(W0.act===2){db.hidden=false;db.className='box dmn';const ash=T.filter(t=>t.ash).length;db.innerHTML=`<h3>🔥 마신</h3><div class="bar"><i style="width:${Math.max(0,W0.demon_hp/W0.demon_max*100)}%"></i></div><div class="mut">체력 ${Math.max(0,W0.demon_hp)} / ${W0.demon_max} · 잿더미 ${ash}/${Math.round(T.length*.35)}칸</div><p class="mut">마신 옆에 내 땅이 있으면 칠 수 있어요. 흩어진 검(🗡️)을 주우면 한 자루당 피해 +50%.</p>`}else db.hidden=true;
  if(W0.over&&!renderPanels.shown){renderPanels.shown=1;const rank=[...L.values()].filter(x=>x.dmg>0).sort((a,b)=>b.dmg-a.dmg).slice(0,10);overlay(`<h2>${W0.over==='seal'?'마신을 다시 봉인했어요':'세상이 잿더미가 됐어요'}</h2><h3>마신에게 준 피해</h3><ol>${rank.map(x=>`<li>${esc(x.name)} (${H[x.h].n}) ${x.dmg}</li>`).join('')||'<li>없음</li>'}</ol><p class="mut">다음 시즌을 기다려 주세요.</p>`)}
 }
@@ -258,7 +269,9 @@ function renderSel(){
  else if(o){title=o.id===ME?'내 땅':`${esc(o.name)}의 땅`;desc=`${H[o.h].n} 가문${t.kind==='mine'?' · 광산(철 +2/분)':' · 들판'}`}
  else{title=t.kind==='mine'?'빈 광산':'빈 들판';desc=t.kind==='mine'?'차지하면 1분마다 철 +2. 가문 경계에만 있어요.':'차지하면 식량이 조금 늘어요.'}
  if(t.sword)desc+=' 🗡️ 떨어진 검이 있어요! 차지하면 가져요.';if(t.hid&&HINT.has(t.id))desc+=' ✨ 이 칸에서 검의 기운이 느껴져요.';
- if(g&&g.k!=='shield'){const e=est(l);const A=(g.k==='sword'?rallyPow(l):e.troops*atkM(l)+heroAtk(l))*(l.buff&&l.buff.k==='volley'?1.6:1);
+ if(g&&g.k!=='shield'){const e=est(l);const bm=(g.k==='tile'||g.k==='castle'||g.k==='sword')&&o?balM(l,o):{m:1,why:[]};
+  const A=(g.k==='sword'?rallyPow(l):(e.troops*atkM(l)+heroAtk(l))*(l.buff&&l.buff.k==='volley'?1.6:1))*bm.m;
+  if(bm.why.length)desc+=` <span style="color:#ffcf6a">(${bm.why.join(', ')})</span>`;if(o&&o.h!==l.h&&rivalOf(l.h)===o.h)desc+=' <span style="color:#ff9a7b">⚔️ 오늘의 숙적: 이기면 보상 2배</span>';
   const p=g.k==='claim'||g.k==='demon'?1:chance(A,g.def);const cls=p>.75?'good':p>.35?'even':'bad',txt=p>.75?'유리':p>.35?'비슷':'불리';
   const lab={claim:'차지하기',hunt:'사냥하기',tile:'땅 빼앗기',castle:'성 약탈하기',sword:'가문 집결해서 검 빼앗기',demon:'마신 공격'}[g.k];
   btn=`<div class="row" style="align-items:center"><button class="pri" id="go" ${busy?'disabled':''}>${lab} (행동력 ${g.cost})</button>${g.k==='claim'||g.k==='demon'?'':`<span class="chance ${cls}">${txt}</span><span class="mut">내 힘 ${Math.round(A)} : ${g.def}</span>`}</div>`}
@@ -379,9 +392,10 @@ function subscribe(){
   .subscribe(s=>{$('#net').textContent=s==='SUBSCRIBED'?'🟢 실시간 연결됨':'🟡 연결 중…'});
 }
 function showAwaken(){overlay(`<div style="text-align:center"><img src="${IMG.demon}" width="120" height="120" style="border-radius:50%;box-shadow:0 0 40px #ff3b2f" alt=""></div><h2>열 번째 문장</h2><p>아홉 자루의 검은 승리의 증표가 아니라 <b>마신을 가두던 봉인</b>이었어요. 마신은 1분마다 한 칸씩 움직이며 땅과 성을 불태워요. 몬스터들은 마신의 하수인이 됐어요.</p><p>지도의 35%가 타면 모두 끝나요. 모든 가문이 힘을 합쳐야 해요.</p><div class="row"><button class="pri" onclick="document.querySelector('#ov').hidden=true">맞서 싸운다</button></div>`)}
+function joinBonus(h){const hs=HS();if(!hs.mem)return false;const live=hs.mem.filter(n=>n>0);if(!live.length)return false;return emberOf(h)||hs.mem[h]<=Math.min(...live)}
 function setup(){let sel=-1,cls='knight',face=FACES[0],nm='';
  const draw=()=>{const cnt=i=>[...L.values()].filter(l=>l.h===i).length;overlay(`<h2>9가지 문장 전쟁</h2><p>작은 성 하나로 시작해요. 필드의 몬스터를 잡아 <b>성 레벨</b>을 올리고, 건물을 짓고, 내 땅에 붙은 칸을 차지해 넓혀 가세요. 지도 어딘가에 <b>검 9자루</b>가 숨어 있어요. 검을 찾으면 모두에게 보이고, 다른 가문이 집결해서 빼앗으러 와요. 아홉 자루를 모두 모은 가문이 이 세상을 얻는다고 전해져요.</p><p class="mut">모든 사람이 같은 지도에서 실시간으로 함께 해요. 함께 싸울 문장을 고르세요.</p>
- <div class="hg">${H.map((x,i)=>`<button data-h="${i}" class="${sel===i?'sel':''}"><img src="${IMG[x.k]}" alt=""><span style="color:${x.c}">${x.n}</span><small>${x.e} · 영주 ${cnt(i)}명</small></button>`).join('')}</div>
+ <div class="hg">${H.map((x,i)=>`<button data-h="${i}" class="${sel===i?'sel':''}"><img src="${IMG[x.k]}" alt=""><span style="color:${x.c}">${x.n}</span><small>${x.e} · 영주 ${cnt(i)}명</small>${joinBonus(i)?'<small style="color:#9fe09f">🤝 합류 보너스</small>':''}</button>`).join('')}</div>
  <h3 style="margin-top:6px">나만의 캐릭터</h3><p class="mut">얼굴</p><div class="row">${FACES.map(f=>`<button data-f="${f}" class="face ${f===face?'sel':''}">${f}</button>`).join('')}</div>
  <p class="mut">직업</p><div class="row">${Object.entries(CLS).map(([k,[n,d,ic]])=>`<button data-c="${k}" class="cls ${k===cls?'sel':''}">${ic} ${n}<small>${d}</small><small>스킬 ${SKILL[k][0]}: ${SKILL[k][1]}</small></button>`).join('')}</div>
  <p class="mut" style="font-size:13px">처음 7일은 🛡️ 보호막이 있어서 다른 영주가 공격할 수 없고, 다쳐도 절반만 아파요. 내가 먼저 다른 영주를 치면 보호막이 풀려요.</p><p></p><label>이름 <input type="text" id="nm" maxlength="12" value="${esc(nm)}" placeholder="예: 민수"></label>

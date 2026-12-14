@@ -332,7 +332,7 @@ declare lid int; begin lid:=lord_of(p_secret); perform settle(lid); perform ensu
 -- ===== 행동 =====
 create or replace function do_act(p_secret uuid, p_tile int) returns text language plpgsql security definer set search_path=public as $$
 declare lid int; l lords; t tiles; g record; w world; a numeric; ar numeric; win boolean; lft numeric; o lords; before int;
- mlv int; xm numeric; lm numeric; gx int; fd int; ir int; p int; fl int; il int; d int; hdmg int; hp int; heal int; x record; wkey text; crit boolean:=false;
+ mlv int; xm numeric; lm numeric; gx int; fd int; ir int; p int; fl int; il int; d int; hdmg int; hp int; heal int; x record; wkey text; crit boolean:=false; rv int:=1;
 begin
  lid:=lord_of(p_secret); perform settle(lid);
  select * into t from tiles where id=p_tile; if t is null then return '없는 칸이에요.'; end if;
@@ -363,6 +363,7 @@ begin
    perform lg('✨ 아홉 가문이 힘을 합쳐 마신을 다시 봉인했어요!',true); end if;
  else
   if g.k='sword' then a:=rally_pow(l); end if;
+  if g.k in('tile','castle','sword') then select * into o from lords where id=t.lord; a:=a*bal_m(l,o); if hs_rival(l.h,o.h) then rv:=2; end if; end if;
   ar:=a*(0.85+random()*.3);
   win:=ar>g.def; lft:=case when win then sqrt(1-power(g.def/ar,2)) else 0 end;
   if not win then
@@ -393,7 +394,7 @@ begin
    elsif g.k='tile' then
     select * into o from lords where id=t.lord;
     update tiles set lord=case when (select count(*) from tiles where lord=lid)<tile_cap(l) then lid else null end where id=p_tile;
-    perform gain_xp(lid,15*case when war_time() then 2 else 1 end); perform add_gold(lid,5);
+    perform gain_xp(lid,15*rv*case when war_time() then 2 else 1 end); perform add_gold(lid,5*rv);
     perform bump(lid,'win',1); perform add_sk(lid,'str',3); perform cure(lid,'land'); perform qtick(lid,'win',1);
     perform lg(format('%s이(가) %s의 땅을 빼앗았어요.',l.name,o.name),false,lid);
    elsif g.k='castle' then
@@ -401,15 +402,15 @@ begin
     fl:=round(greatest(0,o.food-p)*.3); il:=round(greatest(0,o.iron-p)*.3);
     update lords set food=food-fl, iron=iron-il, troops=0, shield_until=now()+interval '30 minutes' where id=o.id;
     update lords set food=food+fl, iron=iron+il where id=lid;
-    perform gain_xp(lid,(30+o.lv*10)*case when war_time() then 2 else 1 end); perform add_gold(lid,20+o.lv*2);
+    perform gain_xp(lid,(30+o.lv*10)*rv*case when war_time() then 2 else 1 end); perform add_gold(lid,(20+o.lv*2)*rv);
     perform bump(lid,'win',1); perform bump(lid,'raid',1); perform add_sk(lid,'str',3); perform qtick(lid,'win',1);
     perform lg(format('%s이(가) %s의 성을 털었어요! 식량 %s, 철 %s 약탈.',l.name,o.name,fl,il),true,lid);
    elsif g.k='sword' then
     select * into o from lords where id=t.lord; p:=100+150*(o.b->>'store')::int; fl:=round(greatest(0,o.food-p)*.3);
     update lords set troops=0, swords=swords-1, food=food-fl where id=o.id;
     update lords set swords=swords+1, shield_until=null, food=food+fl where id=lid;
-    perform add_gold(lid,50);
-    for x in select id from lords where h=l.h and alive loop perform gain_xp(x.id,80*case when war_time() then 2 else 1 end);
+    perform add_gold(lid,50*rv);
+    for x in select id from lords where h=l.h and alive loop perform gain_xp(x.id,80*rv*case when war_time() then 2 else 1 end);
      perform bump(x.id,'rally',1); perform add_sk(x.id,'rom',5); perform add_gold(x.id,10); perform check_ach(x.id); end loop;
     perform lg(format('⚔️ %s 가문이 집결해 %s의 성을 무너뜨리고 검을 빼앗았어요! (%s 검 %s자루)',hname(l.h),o.name,hname(l.h),(select sum(swords) from lords where h=l.h)),true,lid);
     perform check_nine(l.h);
@@ -477,6 +478,7 @@ begin
  update tiles set lord=lid, mon_lv=null where id in (select x from unnest((select nb from tiles where id=v_c)) x join tiles y on y.id=x where y.kind='plain' and y.lord is null and not y.hid and not y.ash limit 3);
  update tiles set mon_lv=1+floor(random()*2)::int where id in (select y.id from tiles y, tiles cc where cc.id=v_c and hd(y.c,y.r,cc.c,cc.r) between 2 and 3 and y.lord is null and y.mon_lv is null and y.kind='plain' and not y.hid and random()<.4);
  update lords set seen_tiles=(select count(*) from tiles where lord=lid) where id=lid;
+ perform join_bonus(lid,p_house);
  perform lg(format('%s 가문에 새 영주 %s이(가) 성을 세웠어요.',hname(p_house),p_name),false,lid);
  return json_build_object('id',lid,'secret',s);
 end $$;
