@@ -135,7 +135,7 @@ begin
     gx:=round((10+mlv*mlv*4)*xm); fd:=round(mlv*25*lm); ir:=round(mlv*6*lm);
     update lords set food=food+fd, iron=iron+ir where id=lid; perform gain_xp(lid,gx);
     update tiles set mon_lv=null, mon_min=false, mon_guard=false where id=p_tile;
-    perform drop_item2(lid, mlv+case when t.hid then 3 else 0 end, case when t.hid then case when mlv>=13 then 3 else 2 end end);
+    perform drop_item2(lid, mlv, null);
     perform take_sword(lid,p_tile);
    elsif g.k='tile' then
     select * into o from lords where id=t.lord;

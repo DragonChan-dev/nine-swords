@@ -83,7 +83,7 @@ create or replace function drop_item2(lid int, p_lv int, p_grade int) returns vo
 declare r numeric; rar int; it jsonb; l lords; slot text;
 begin
  if p_grade is null and random()>.35+p_lv*.03 then return; end if;
- r:=random()*100; rar:=coalesce(p_grade, case when r<1 then 3 when r<10 then 2 when r<40 then 1 else 0 end);
+ r:=random()*100; rar:=coalesce(p_grade, case when r<0.1 then 3 when r<7.1 then 2 when r<37.1 then 1 else 0 end);
  slot:=(array['head','chest','arms','legs','weapon','shield','neck','ear'])[1+floor(random()*8)::int];
  it:=mk_item(slot,p_lv,rar); select * into l from lords where id=lid;
  if jsonb_array_length(l.hero->'bag')>=20 then update lords set food=food+20+p_lv*10*(rar+1) where id=lid; return; end if;
