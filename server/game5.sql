@@ -106,8 +106,11 @@ end $$;
 create or replace function world_tick() returns void language plpgsql security definer set search_path=public as $$
 declare w world; l record; n int; best int; bd int; dd int; spots int[]; n_ash int; tot int; t tiles;
 begin
- select * into w from world where id=1; if w is null or w.over is not null then return; end if;
+ select * into w from world where id=1; if w is null then return; end if;
+ if w.over is not null then perform end_cycle(w.over); return; end if;
  perform house_state();
+ -- 잿더미 되살아남 (1분에 30% 확률로 1칸)
+ if w.act=1 and random()<.3 then update tiles set ash=false where id=(select id from tiles where ash order by random() limit 1); end if;
  -- 몬스터 다시 나타남
  update tiles set mon_lv=least(15,mbase+floor(random()*3)::int), mon_min=(w.act=2 and random()<.5)
   where id in (select id from tiles where lord is null and mon_lv is null and not ash and kind in('plain','mine') order by random() limit 12) and random()<.6;

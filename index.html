@@ -255,7 +255,8 @@ function renderPanels(){
  $('#log').innerHTML=LOG.map(x=>`<div class="${x.hi?'hi':''}">${esc(x.msg)}</div>`).join('')||'아직 소식이 없어요.';
  $('#houses').innerHTML=H.map((x,i)=>{const ls=[...L.values()].filter(y=>y.h===i);return`<div style="display:flex;gap:6px;align-items:center;margin:2px 0"><img src="${IMG[x.k]}" width="20" height="20" style="border-radius:50%" alt=""><span style="color:${x.c};font-weight:700;flex:1">${x.n}</span><span>${HS().dom===i?'👑 ':''}${emberOf(i)?'🥀 ':''}${me()&&rivalOf(me().h)===i?'⚔️ ':''}🗡️${swordsOf(i)}</span><span style="width:56px;text-align:right">땅 ${(HS().tiles||[])[i]??0}</span><span style="width:64px;text-align:right">영주 ${ls.length}명</span></div>`}).join('')+'<p class="mut" style="font-size:12px;margin-top:6px">👑 패권(검 5자루+, 다른 가문이 칠 때 +25%) · 🥀 무너지는 중(재기의 불씨) · ⚔️ 오늘의 숙적. 검이 더 많은 가문을 치면 1자루 차이마다 +10%.</p>';
  const db=$('#demonbox');if(W0.act===2){db.hidden=false;db.className='box dmn';const ash=T.filter(t=>t.ash).length;db.innerHTML=`<h3>🔥 마신</h3><div class="bar"><i style="width:${Math.max(0,W0.demon_hp/W0.demon_max*100)}%"></i></div><div class="mut">체력 ${Math.max(0,W0.demon_hp)} / ${W0.demon_max} · 잿더미 ${ash}/${Math.round(T.length*.35)}칸</div><p class="mut">마신 옆에 내 땅이 있으면 칠 수 있어요. 흩어진 검(🗡️)을 주우면 한 자루당 피해 +50%.</p>`}else db.hidden=true;
- if(W0.over&&!renderPanels.shown){renderPanels.shown=1;const rank=[...L.values()].filter(x=>x.dmg>0).sort((a,b)=>b.dmg-a.dmg).slice(0,10);overlay(`<h2>${W0.over==='seal'?'마신을 다시 봉인했어요':'세상이 잿더미가 됐어요'}</h2><h3>마신에게 준 피해</h3><ol>${rank.map(x=>`<li>${esc(x.name)} (${H[x.h].n}) ${x.dmg}</li>`).join('')||'<li>없음</li>'}</ol><p class="mut">다음 시즌을 기다려 주세요.</p>`)}
+ if(!W0.over)renderPanels.shown=0;
+ if(W0.over&&!renderPanels.shown){renderPanels.shown=1;const rank=[...L.values()].filter(x=>x.dmg>0).sort((a,b)=>b.dmg-a.dmg).slice(0,10);overlay(`<h2>${W0.over==='seal'?'마신을 다시 봉인했어요':'세상이 잿더미가 됐어요'}</h2><h3>마신에게 준 피해</h3><ol>${rank.map(x=>`<li>${esc(x.name)} (${H[x.h].n}) ${x.dmg}</li>`).join('')||'<li>없음</li>'}</ol><p class="mut">세계는 끝나지 않아요. 곧 검 9자루가 다시 흩어져 숨고 새 이야기가 시작돼요. 레벨과 장비는 그대로예요.</p>`)}
 }
 function renderSel(){
  const l=me(),t=T[SEL],el=$('#sel');
@@ -387,7 +388,8 @@ async function loadAll(){
 function subscribe(){
  sb.channel('world').on('postgres_changes',{event:'*',schema:'public',table:'tiles'},p=>p.new&&p.new.id!=null&&upTile(p.new))
   .on('postgres_changes',{event:'*',schema:'public',table:'lords'},p=>p.new&&p.new.id!=null&&upLord(p.new))
-  .on('postgres_changes',{event:'*',schema:'public',table:'world'},p=>{const od=W0.demon_tile;W0={...W0,...p.new};if(od!=null)drawTile(T[od]);if(W0.demon_tile!=null)drawTile(T[W0.demon_tile]);if(p.new.act===2&&!subscribe.aw){subscribe.aw=1;showAwaken()}panels()})
+  .on('postgres_changes',{event:'*',schema:'public',table:'world'},p=>{const od=W0.demon_tile;W0={...W0,...p.new};if(od!=null)drawTile(T[od]);if(W0.demon_tile!=null)drawTile(T[W0.demon_tile]);if(p.new.act===1){subscribe.aw=0;if(od!=null)drawTile(T[od])}
+  if(p.new.act===2&&!subscribe.aw){subscribe.aw=1;showAwaken()}panels()})
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'logs'},p=>{LOG.unshift(p.new);LOG.length=Math.min(LOG.length,40);panels()})
   .subscribe(s=>{$('#net').textContent=s==='SUBSCRIBED'?'🟢 실시간 연결됨':'🟡 연결 중…'});
 }
