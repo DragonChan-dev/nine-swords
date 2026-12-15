@@ -94,6 +94,9 @@ input[type=text]{font:16px 'Noto Sans KR';color:var(--ink);background:#2f2539;bo
 .kv{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px solid #3d314866}
 .cl{font:700 12px 'Noto Sans KR',sans-serif;fill:#f1e8d6;text-anchor:middle;stroke:#1a120a;stroke-width:3px;paint-order:stroke}
 .card{max-width:760px}
+#res{position:fixed;left:16px;bottom:16px;z-index:7;width:min(380px,calc(100vw - 32px));max-height:50vh;overflow:auto;background:#1b1522f2;border:2px solid var(--gold);border-radius:16px;padding:12px 14px;font-size:14px;box-shadow:0 8px 30px #000a;display:grid;gap:6px}
+#res[hidden]{display:none}.rh{display:flex;justify-content:space-between;align-items:center}.rg{color:var(--ok)}.rb{color:#ff9a9a}.rn2{color:var(--mut);font-size:13px;display:grid;gap:2px}
+.boom{animation:pop .5s ease-out}
 .tmr{align-self:center;font-size:14px;color:var(--mut)}.tmr b{color:var(--gold);font-variant-numeric:tabular-nums}
 .ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}.ctl+#clock{margin-left:0}
 .card ul,.card ol{margin:6px 0;padding-left:20px}.card li{margin:3px 0}.card h3{margin-top:14px;color:var(--gold)}
@@ -131,6 +134,7 @@ input[type=text]{font:16px 'Noto Sans KR';color:var(--ink);background:#2f2539;bo
 <div class="ov" id="ov"><div class="card" id="ovc"></div></div>
 <div class="fx" id="fx" hidden><div class="fxc" id="fxc"></div></div>
 <div id="tutbox" hidden></div>
+<div id="res" hidden></div>
 <div id="toast" role="status"></div>
 <script>
 
@@ -347,7 +351,7 @@ function checkNine(h){if(G.act===1&&swordsOf(h)>=9)awaken()}
 function opOf(h,X){return G.ops.find(o=>o.h===h&&o.kind==='atk'&&o.X===X&&!o.done)}
 
 // 근접 공격 (체스의 "잡기": 이기면 그 칸으로 들어감)
-function melee(a,X,hz,charge){
+function melee(a,X,hz,charge){(G.bt=G.bt||[]).push(X);
  const l=L[a.lord],t=T[X];
  if(hz.k==='demon'){const d=Math.round(atkVal(a,null)*rf(.6,1)*(1+.5*l.swords)*2.5);G.demon.hp-=d;l.dmg+=d;a.n=Math.round(a.n*.5);gainXp(l,Math.round(d/20));if(l.human)log(`내 ${UT[a.type].n}이 마신에게 ${d} 피해를 줬어요.`,1);if(a.n<3)kill(a);if(G.demon.hp<=0)end('seal');return}
  const e=estimate(a,X);let A=e.A*(charge?1.2:1);const op=opOf(l.h,X);const crew=e.crew;crew.forEach(c=>c.acted=G.tick);
@@ -379,7 +383,7 @@ function sack(l,o,op,crew){const p=protect(o);const fl=Math.round(Math.max(0,o.f
  if(o.human){toast('⚠️ 내 성이 털렸어요! 복수할 수 있어요.');G.revenge={lord:l.id,until:G.tick+90}}
  if(l.human)toast('🔥 성을 무너뜨렸어요! 📦 전리품 상자 +1');
  if(sw)checkNine(l.h)}
-function shoot(a,X,hz){const l=L[a.lord];a.acted=G.tick;const p=a.n*UT[a.type].a*atkM(l)*(1+support(l.h,X,a).v*.5)*(a.hero&&heroUp(l)?1.3:1);
+function shoot(a,X,hz){const l=L[a.lord];a.acted=G.tick;(G.bt=G.bt||[]).push(X);const p=a.n*UT[a.type].a*atkM(l)*(1+support(l.h,X,a).v*.5)*(a.hero&&heroUp(l)?1.3:1);
  if(hz.k==='army'){const b=hz.b;const k=Math.max(1,Math.round(p*ctr(a.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])));b.n-=k;gainXp(l,k);if(L[b.lord].human&&k>3)log(`🏹 ${ln(l)}의 궁병이 내 ${UT[b.type].n}을 쏴서 ${k}명이 쓰러졌어요.`);if(b.n<3){kill(b,true);if(opOf(l.h,X))opOf(l.h,X).win=true;l.gold+=8}}
  else if(hz.k==='mon'){hz.m.hp=Math.max(1,Math.round(hz.m.hp-p*.5))}
  else if(hz.k==='castle'){const o=hz.o,tot=gsum(o);if(tot>0){const k=Math.min(tot,Math.max(1,Math.round(p*.1/defM(o))));UK.forEach(t=>o.g[t]=Math.max(0,o.g[t]-Math.round(k*o.g[t]/tot)))}}}
@@ -540,6 +544,7 @@ function demonTick(){
 }
 function tick(force){
  if(G.over||!G.started||G.paused&&!force)return;
+ const snap=snapMe(),mark=G.log[0];G.bt=[];
  G.tick++;
  const isWar=warTime();
  if(isWar&&!G.wasWar){log('⚔️ 검의 시간이 시작됐어요! 성 방어 40% 감소, 전쟁 경험치 2배, 작전이 쏟아져요.',1);toast('⚔️ 검의 시간!')}
@@ -566,7 +571,7 @@ function tick(force){
  G.A=G.A.filter(a=>!a.dead);
  if(G.act===2&&G.tick%2===0)demonTick();
  if(G.selA&&!G.A.some(a=>a.id===G.selA))G.selA=null;
- if(!G.headless)render();
+ if(!G.headless){G.turnRes=turnRes(snap,mark);render()}
 }
 
 // ── 그리기 ──
@@ -599,7 +604,7 @@ function piecesSvg(){const me=L[G.me];let s='',ln2='';
  G.ops.forEach(op=>{if(op.done)return;const t=T[op.X];const mineH=op.h===me.h;const hz=hostile(L[op.leader],op.X);const vs=hz&&(hz.k==='castle'?hz.o.h:hz.k==='army'?L[hz.b.lord].h:-1);
   if(op.kind==='atk'&&(mineH||vs===me.h)){const left=Math.max(0,op.go-G.tick);s+=`<circle cx="${t.x}" cy="${t.y}" r="24" fill="none" stroke="${mineH?'#ffd25e':'#ff3b3b'}" stroke-width="3" stroke-dasharray="6 4"><animate attributeName="stroke-dashoffset" values="0;20" dur="1s" repeatCount="indefinite"/></circle><text class="lbl" x="${t.x}" y="${t.y-26}" style="font-size:11px;fill:${mineH?'#ffd25e':'#ff8080'}">${mineH?'⚔️':'⚠️'}${left?left:'돌격!'}</text>`;
    if(mineH&&left)Object.entries(op.slots).forEach(([id,sl])=>{const a=G.A.find(x=>x.id==id);if(!a||a.tile===sl)return;const q=T[sl];s+=`<polygon points="${hexPts(q.x,q.y,SZ-5)}" fill="none" stroke="${mix(H[me.h].c,'#ffffff',.4)}" stroke-width="1.5" stroke-dasharray="3 3"/><text class="emo" x="${q.x}" y="${q.y}" font-size="11" opacity=".55">${UT[a.type].ic}</text>`})}});
- return ln2+s+tutTileSvg()}
+ return ln2+s+(G.bt||[]).filter((x,i,a)=>a.indexOf(x)===i).map(x=>`<text class="emo boom" x="${T[x].x+10}" y="${T[x].y+10}" font-size="16">💥</text>`).join('')+tutTileSvg()}
 function render(){
  const me=L[G.me];
  G.hint=new Set();{const d=bfs(T.filter(t=>t.lord===me.id).map(t=>t.id));T.forEach(t=>{if(t.hid&&d[t.id]<=3)G.hint.add(t.id)})}
@@ -614,7 +619,7 @@ function render(){
  al.hidden=!als.length&&!rv;al.innerHTML=als.map(x=>{const o=G.ops.find(p=>p.id===x.op);return`<button class="al" data-go="${o.X}">${x.s} · ${Math.max(0,o.go-G.tick)?Math.max(0,o.go-G.tick)+'턴 뒤':'지금!'}</button>`}).join('')+(rv?`<button class="al rv" id="rvg">😡 ${L[rv.lord].name}에게 성이 털렸어요 → 가문원과 복수하기 (공격 +25%)</button>`:'');
  al.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{G.sel=+b.dataset.go;render();scrollToTile(G.sel)});
  if(rv)$('#rvg').onclick=()=>{const o=L[rv.lord];if(!castleOpen(o))return toast('지금은 보호막이 있어요. 잠시 뒤에 다시.');const op=makeOp(me.h,o.castle,me,{rev:true});G.revenge=null;if(op){const e=joinOp(op,me);if(e)toast(e)}render()};
- renderSel();renderArmy();renderWar();renderGold();renderCastle();renderSwords();renderHero();renderTut();
+ renderRes();renderSel();renderArmy();renderWar();renderGold();renderCastle();renderSwords();renderHero();renderTut();
  $('#log').innerHTML=G.log.map(x=>`<div class="${x.hi?'hi':''}">${x.s}</div>`).join('')||'아직 소식이 없어요.';
  $('#houses').innerHTML=H.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:2px 0"><img src="${IMG[x.k]}" width="20" height="20" style="border-radius:50%" alt=""><span style="color:${x.c};font-weight:700;flex:1">${x.n}</span><span>🗡️${swordsOf(i)}</span><span style="width:76px;text-align:right">병사 ${housePow(i)}</span></div>`).join('');
  const db=$('#demonbox');if(G.demon){db.hidden=false;db.className='box dmn';const ash=T.filter(t=>t.ash).length;db.innerHTML=`<h3>🔥 마신</h3><div class="bar"><i style="width:${Math.max(0,G.demon.hp/G.demon.max*100)}%"></i></div><div class="mut">체력 ${Math.max(0,G.demon.hp)} / ${G.demon.max} · 잿더미 ${ash}/${Math.round(T.length*DOOM)}칸</div><p class="mut">부대로 마신 옆 칸까지 가서 공격하세요. 흩어진 검(🗡️)을 주우면 한 자루당 피해 +50%. 마신이 지나가는 칸의 부대는 타 죽어요.</p>`}else db.hidden=true;
@@ -883,4 +888,20 @@ function showCastle(){const me=meL();G.sawCastle=true;const t=troops(me),cap=tro
  <div class="row"><button class="pri" id="cclose">닫기</button></div>`);
  document.querySelectorAll('[data-cb]').forEach(b2=>b2.onclick=()=>{const e=build(me,b2.dataset.cb);if(e)toast(e);showCastle()});
  $('#cclose').onclick=()=>{$('#ov').hidden=true;render()};render()}
+
+// ── 턴 결과 ──
+function snapMe(){const me=L[G.me];if(!me)return null;return{food:me.food,iron:me.iron,gold:me.gold,lv:me.lv,xp:me.xp,loot:me.loot,sw:me.swords,tiles:tilesOf(me).length,g:{...me.g},arm:armiesOf(me).map(a=>({id:a.id,n:a.n,type:a.type}))}}
+function turnRes(b,mark){if(!b)return null;const me=L[G.me];const out=[],good=[],bad=[];
+ const news=[];for(const x of G.log){if(x===mark)break;news.push(x.s)}
+ const prod=UK.map(k=>[k,me.g[k]-b.g[k]]).filter(([k,v])=>v>0);if(prod.length)good.push('🏭 생산 '+prod.map(([k,v])=>`${UT[k].ic}${UT[k].n} +${v}`).join(', '));
+ const d=(k,ic,nm)=>{const v=me[k]-b[k];if(v)(v>0?good:bad).push(`${ic} ${nm} ${v>0?'+':''}${v}`)};d('food','🌾','식량');d('iron','⛓️','철');d('gold','💰','골드');
+ const tl=tilesOf(me).length-b.tiles;if(tl)(tl>0?good:bad).push(`🗺️ 땅 ${tl>0?'+':''}${tl}칸`);
+ if(me.lv>b.lv)good.push(`🏰 성 레벨 업! Lv ${me.lv}`);else if(me.xp>b.xp)good.push(`✨ 경험치 +${me.xp-b.xp}`);
+ if(me.loot>b.loot)good.push(`📦 전리품 상자 +${me.loot-b.loot}`);if(me.swords!==b.sw)(me.swords>b.sw?good:bad).push(`🗡️ 검 ${me.swords>b.sw?'+':''}${me.swords-b.sw}`);
+ const now=armiesOf(me);b.arm.forEach(o=>{const a=now.find(x=>x.id===o.id);if(!a){if(!G.A.some(x=>x.id===o.id)&&!(me.g[o.type]>b.g[o.type]+o.n-5))bad.push(`💀 ${UT[o.type].ic}${UT[o.type].n} 부대 전멸 (${o.n}명)`)}else if(a.n<o.n)bad.push(`🩸 ${UT[a.type].ic}${UT[a.type].n} ${o.n-a.n}명 잃음 (남은 ${a.n})`);else if(a.n>o.n+3)good.push(`💚 ${UT[a.type].ic}${UT[a.type].n} +${a.n-o.n}명`)});
+ const th=(G.alerts||[]).map(x=>x.s);
+ return{t:G.tick,good,bad,news:news.slice(0,6),th,open:true}}
+function renderRes(){const el=$('#res');const r=G.turnRes;if(!r||!r.open||G.tut!=null||!SEC[speed]||SEC[speed]<10){el.hidden=true;return}
+ el.hidden=false;el.innerHTML=`<div class="rh"><b>📜 ${r.t}턴 결과</b><button class="tiny" id="rx">닫기</button></div>${r.bad.length?`<div class="rb">${r.bad.map(x=>`<div>${x}</div>`).join('')}</div>`:''}${r.good.length?`<div class="rg">${r.good.map(x=>`<div>${x}</div>`).join('')}</div>`:''}${r.th.length?`<div class="rb">${r.th.map(x=>`<div>${x}</div>`).join('')}</div>`:''}${r.news.length?`<div class="rn2">${r.news.map(x=>`<div>${x}</div>`).join('')}</div>`:''}${!r.bad.length&&!r.good.length&&!r.news.length?'<div class="mut">이번 턴엔 별일 없었어요.</div>':''}<div class="mut" style="font-size:12px">지도의 💥는 이번 턴에 싸움이 난 곳이에요.</div>`;
+ $('#rx').onclick=()=>{r.open=false;el.hidden=true}}
 </script></body></html>
