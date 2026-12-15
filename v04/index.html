@@ -86,6 +86,14 @@ input[type=text]{font:16px 'Noto Sans KR';color:var(--ink);background:#2f2539;bo
 .fx.fail .fxc{border-color:#555}
 .chest{font-size:84px;line-height:1.1;display:inline-block;margin-bottom:8px}
 .warn{color:#ffb070;font-size:13px;margin:8px 0}
+#tutbox{position:fixed;left:16px;bottom:16px;z-index:8;width:min(380px,calc(100vw - 32px));background:#10261f;border:2px solid #7fffd4;border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px #000a}
+#tutbox[hidden]{display:none}#tutbox p{margin:6px 0}.tstep{font-size:12px;color:#7fffd4;font-weight:700}
+.tut-hl{outline:3px solid #7fffd4!important;outline-offset:3px;animation:tglow 1s infinite alternate;position:relative;z-index:3}
+@keyframes tglow{to{box-shadow:0 0 0 6px #7fffd455}}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:10px}.cgrid h3{font-size:16px;margin:0 0 6px}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0;border-bottom:1px solid #3d314866}
+.cl{font:700 12px 'Noto Sans KR',sans-serif;fill:#f1e8d6;text-anchor:middle;stroke:#1a120a;stroke-width:3px;paint-order:stroke}
+.card{max-width:760px}
 .tmr{align-self:center;font-size:14px;color:var(--mut)}.tmr b{color:var(--gold);font-variant-numeric:tabular-nums}
 .ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}.ctl+#clock{margin-left:0}
 .card ul,.card ol{margin:6px 0;padding-left:20px}.card li{margin:3px 0}.card h3{margin-top:14px;color:var(--gold)}
@@ -122,6 +130,7 @@ input[type=text]{font:16px 'Noto Sans KR';color:var(--ink);background:#2f2539;bo
 </div>
 <div class="ov" id="ov"><div class="card" id="ovc"></div></div>
 <div class="fx" id="fx" hidden><div class="fxc" id="fxc"></div></div>
+<div id="tutbox" hidden></div>
 <div id="toast" role="status"></div>
 <script>
 
@@ -590,7 +599,7 @@ function piecesSvg(){const me=L[G.me];let s='',ln2='';
  G.ops.forEach(op=>{if(op.done)return;const t=T[op.X];const mineH=op.h===me.h;const hz=hostile(L[op.leader],op.X);const vs=hz&&(hz.k==='castle'?hz.o.h:hz.k==='army'?L[hz.b.lord].h:-1);
   if(op.kind==='atk'&&(mineH||vs===me.h)){const left=Math.max(0,op.go-G.tick);s+=`<circle cx="${t.x}" cy="${t.y}" r="24" fill="none" stroke="${mineH?'#ffd25e':'#ff3b3b'}" stroke-width="3" stroke-dasharray="6 4"><animate attributeName="stroke-dashoffset" values="0;20" dur="1s" repeatCount="indefinite"/></circle><text class="lbl" x="${t.x}" y="${t.y-26}" style="font-size:11px;fill:${mineH?'#ffd25e':'#ff8080'}">${mineH?'⚔️':'⚠️'}${left?left:'돌격!'}</text>`;
    if(mineH&&left)Object.entries(op.slots).forEach(([id,sl])=>{const a=G.A.find(x=>x.id==id);if(!a||a.tile===sl)return;const q=T[sl];s+=`<polygon points="${hexPts(q.x,q.y,SZ-5)}" fill="none" stroke="${mix(H[me.h].c,'#ffffff',.4)}" stroke-width="1.5" stroke-dasharray="3 3"/><text class="emo" x="${q.x}" y="${q.y}" font-size="11" opacity=".55">${UT[a.type].ic}</text>`})}});
- return ln2+s}
+ return ln2+s+tutTileSvg()}
 function render(){
  const me=L[G.me];
  G.hint=new Set();{const d=bfs(T.filter(t=>t.lord===me.id).map(t=>t.id));T.forEach(t=>{if(t.hid&&d[t.id]<=3)G.hint.add(t.id)})}
@@ -605,7 +614,7 @@ function render(){
  al.hidden=!als.length&&!rv;al.innerHTML=als.map(x=>{const o=G.ops.find(p=>p.id===x.op);return`<button class="al" data-go="${o.X}">${x.s} · ${Math.max(0,o.go-G.tick)?Math.max(0,o.go-G.tick)+'턴 뒤':'지금!'}</button>`}).join('')+(rv?`<button class="al rv" id="rvg">😡 ${L[rv.lord].name}에게 성이 털렸어요 → 가문원과 복수하기 (공격 +25%)</button>`:'');
  al.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{G.sel=+b.dataset.go;render();scrollToTile(G.sel)});
  if(rv)$('#rvg').onclick=()=>{const o=L[rv.lord];if(!castleOpen(o))return toast('지금은 보호막이 있어요. 잠시 뒤에 다시.');const op=makeOp(me.h,o.castle,me,{rev:true});G.revenge=null;if(op){const e=joinOp(op,me);if(e)toast(e)}render()};
- renderSel();renderArmy();renderWar();renderGold();renderCastle();renderSwords();renderHero();
+ renderSel();renderArmy();renderWar();renderGold();renderCastle();renderSwords();renderHero();renderTut();
  $('#log').innerHTML=G.log.map(x=>`<div class="${x.hi?'hi':''}">${x.s}</div>`).join('')||'아직 소식이 없어요.';
  $('#houses').innerHTML=H.map((x,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:2px 0"><img src="${IMG[x.k]}" width="20" height="20" style="border-radius:50%" alt=""><span style="color:${x.c};font-weight:700;flex:1">${x.n}</span><span>🗡️${swordsOf(i)}</span><span style="width:76px;text-align:right">병사 ${housePow(i)}</span></div>`).join('');
  const db=$('#demonbox');if(G.demon){db.hidden=false;db.className='box dmn';const ash=T.filter(t=>t.ash).length;db.innerHTML=`<h3>🔥 마신</h3><div class="bar"><i style="width:${Math.max(0,G.demon.hp/G.demon.max*100)}%"></i></div><div class="mut">체력 ${Math.max(0,G.demon.hp)} / ${G.demon.max} · 잿더미 ${ash}/${Math.round(T.length*DOOM)}칸</div><p class="mut">부대로 마신 옆 칸까지 가서 공격하세요. 흩어진 검(🗡️)을 주우면 한 자루당 피해 +50%. 마신이 지나가는 칸의 부대는 타 죽어요.</p>`}else db.hidden=true;
@@ -631,10 +640,11 @@ function renderSel(){
  if(sa&&hz){const e=estimate(sa,t.id);btn+=`<div class="row" style="align-items:center"><button class="pri" id="go">${rng(sa.type)&&hz.k!=='demon'?'🏹 활 쏘러 가기':'⚔️ 이 말로 치기'}</button><div>${oddsHtml(e)}</div></div>`}
  if(hz&&hz.k!=='demon'&&G.act===1&&(hz.k!=='mon'||t.mon.lv>=4)){const op=opOf(me.h,t.id);btn+=op?`<div class="row"><button id="jn">🚩 이 작전에 내 부대 보내기</button><span class="mut">${Math.max(0,op.go-G.tick)}턴 뒤 동시 공격</span></div>`:`<div class="row"><button id="mk">🚩 가문 작전 걸기</button><span class="mut">가문원들이 자리를 나눠 맡고 8턴 뒤 동시에 쳐요</span></div>`}
  if(!sa&&!hz&&t.lord!==me.id&&!t.ash&&t.kind!=='capital'&&t.kind!=='castle')btn+='<p class="mut">내 부대를 먼저 누르고 이 칸을 누르면 그리로 가요.</p>';
- if(t.kind==='castle'&&t.lord===me.id)btn+='<p class="mut">내 성이에요. 아래 <b>내 부대</b>에서 출진하고, <b>성과 병력 생산</b>에서 계속 병사를 뽑아요.</p>';
+ if(t.kind==='castle'&&t.lord===me.id)btn+='<div class="row"><button class="pri" id="cdet">🏰 성 자세히 보기</button></div><p class="mut">내 성이에요. 아래 <b>내 부대</b>에서 출진하고, <b>성과 병력 생산</b>에서 계속 병사를 뽑아요.</p>';
  el.innerHTML=`${head}<h3>${title}</h3><p class="mut">${desc}</p>${btn}`;bindSel();
  const b=$('#go');if(b)b.onclick=()=>{sa.op=null;sa.ord={k:'atk',to:t.id,army:ar&&ar.lord!==me.id?ar.id:null,demon:hz.k==='demon'};render()};
  const mk=$('#mk');if(mk)mk.onclick=()=>{const op=makeOp(me.h,t.id,me);if(op){const e=joinOp(op,me);if(e)toast(e);const n=Object.keys(op.slots).length;if(n<2)chat(L.find(l=>l.h===me.h&&!l.human),'지금은 근처에 갈 부대가 없어… 미안.')}render()};
+ const cd=$('#cdet');if(cd)cd.onclick=showCastle;
  const jn=$('#jn');if(jn)jn.onclick=()=>{const e=joinOp(opOf(me.h,t.id),me);if(e)toast(e);render()};
 }
 function bindSel(){const u=$('#unsel');if(u)u.onclick=()=>{G.selA=null;render()}}
@@ -671,7 +681,7 @@ function renderGold(){const me=L[G.me],el=$('#gold');const h=me.hero;
 }
 function fx(html,cls){const f=$('#fx');f.className='fx '+(cls||'');$('#fxc').innerHTML=html;f.hidden=false}
 function fxClose(){$('#fx').hidden=true;render()}
-function openBox(l){if(l.gold<BOX)return toast('골드가 모자라요.');l.gold-=BOX;let rar=rollRar();if(l.pity>=PITY-1)rar=Math.max(rar,2);l.pity=rar>=2?0:l.pity+1;
+function openBox(l){if(l.gold<BOX)return toast('골드가 모자라요.');G.boxed=true;l.gold-=BOX;let rar=rollRar();if(l.pity>=PITY-1)rar=Math.max(rar,2);l.pity=rar>=2?0:l.pity+1;
  const it=mkItem(pick(SLOTS)[0],Math.max(1,l.lv+rnd(3)-1),rar);giveItem(l,it,true);
  fx(`<div class="chest shake">🎁</div><p class="mut">상자가 흔들려요…</p>`,'');
  setTimeout(()=>{fx(`<div class="reveal r${rar}"><div class="chest open">${rar>=3?'🌟':rar>=2?'✨':'🎁'}</div><div class="rn" style="color:${RAR[rar][1]}">[${RAR[rar][0]}]</div><h2 style="color:${RAR[rar][1]}">${it.name}</h2><p>${SLOTS.find(s=>s[0]===it.slot)[1]} · ${istat(it)}</p></div><p class="mut">영웅 확정까지 ${PITY-l.pity}번 · 남은 골드 💰${l.gold}</p><div class="row" style="justify-content:center"><button class="pri" id="again" ${l.gold<BOX?'disabled':''}>한 번 더 💰${BOX}</button><button id="eqn">바로 끼기</button><button id="cls">닫기</button></div>`,'r'+rar);
@@ -715,10 +725,11 @@ function renderCastle(){
  <div class="row">${units(me).map(k=>`<button class="cls ${me.prod===k?'sel':''}" data-pr="${k}" title="${UT[k].tip}">${UT[k].ic} ${UT[k].n}<small>🌾${UT[k].f}${UT[k].i?` ⛓️${UT[k].i}`:''} · 수비 ${me.g[k]}</small></button>`).join('')}</div>
  ${me.why?`<p class="warn">⚠️ 생산 멈춤: ${{cap:`병사가 최대치(${troopCap(me)})예요. 출진한 부대도 최대치에 들어가요. 성 레벨을 올리거나 병영을 지으면 늘어나요.`,food:'식량이 모자라요. 밭을 짓고, 들판을 차지하고, 몬스터를 잡으세요.',iron:`철이 모자라요(${UT[me.prod].n}은 철이 필요해요). 광산(⛏️)을 차지하거나 창병을 뽑으세요.`,off:'생산을 멈춰 뒀어요.'}[me.why]}</p>`:''}<div class="row" style="align-items:center"><button class="tiny" id="au">${me.auto?'⏸ 생산 멈추기':'▶ 생산 다시 켜기'}</button><span class="mut">성 방어력 ${castleDef(me)} · 경험치 ${me.xp}/${needXp(me.lv)}</span></div>
  <div class="bl">${BLD.map(([k,n,d])=>{const c0=cost(k,me.b[k]),c={f:Math.round(c0.f*disc(me)),i:Math.round(c0.i*disc(me))};const ok=me.b[k]<me.lv&&me.food>=c.f&&me.iron>=c.i;return`<div class="b"><div><b>${n} ${me.b[k]}단계</b><small>${d}</small></div><button data-b="${k}" ${ok?'':'disabled'}>올리기 🌾${c.f}${c.i?` ⛓️${c.i}`:''}</button></div>`}).join('')}</div>
- <div class="row"><button id="home">내 성으로 이동</button></div>`;
+ <div class="row"><button id="cdet2">🏰 성 자세히 보기</button><button id="home">내 성으로 이동</button></div>`;
  el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const e=build(me,b.dataset.b);if(e)toast(e);render()});
  el.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{me.prod=b.dataset.pr;render()});
  $('#au').onclick=()=>{me.auto=!me.auto;render()};
+ $('#cdet2').onclick=showCastle;
  $('#home').onclick=()=>{G.sel=me.castle;render();scrollToTile(me.castle)};
 }
 function scrollToTile(id){const b=$('#mapbox'),t=T[id];b.scrollTo({left:t.x-b.clientWidth/2,top:t.y-b.clientHeight/2,behavior:'smooth'})}
@@ -769,8 +780,8 @@ const HELP=`<h2>사용설명</h2>
 <h3>💰 골드와 상자</h3>
 <p>사냥·전투·약탈·작전 성공으로 골드를 벌어요. <b>황금 상자</b>(100골드)로 장비 뽑기, 이기면 나오는 <b>전리품 상자</b>로 골드, <b>강화</b>로 장비 키우기. 모두 게임 안 골드로만.</p>
 <h3>👑 주인공</h3><p>출진할 때 주인공을 한 부대에 태울 수 있어요. 그 부대가 세지지만, 전멸하면 주인공이 한동안 쓰러져요.</p>
-<div class="row"><button class="pri" id="hclose">알겠어요</button></div>`;
-function showHelp(){overlay(HELP);G.wasPaused=G.paused;G.paused=true;$('#hclose').onclick=()=>{$('#ov').hidden=true;G.paused=G.wasPaused;render()}}
+<div class="row"><button class="pri" id="hclose">알겠어요</button><button id="htut">🎓 따라 하는 튜토리얼 다시 하기</button></div>`;
+function showHelp(){overlay(HELP);G.wasPaused=G.paused;G.paused=true;$('#hclose').onclick=()=>{$('#ov').hidden=true;G.paused=G.wasPaused;render()};$('#htut').onclick=startTut}
 function overlay(h){$('#ovc').innerHTML=h;$('#ov').hidden=false}
 function showAwaken(){if(G.headless)return;overlay(`<div style="text-align:center"><img src="${IMG.demon}" width="120" height="120" style="border-radius:50%;box-shadow:0 0 40px #ff3b2f" alt=""></div><h2>열 번째 문장</h2><p>아홉 자루의 검은 승리의 증표가 아니라 <b>마신을 가두던 봉인</b>이었어요. 마신은 2턴마다 한 칸씩 움직이며 땅과 성, 그 위의 부대를 불태워요. 몬스터들은 마신의 하수인이 됐어요.</p><p>마신 체력 ${DEMON_HP}. 지도의 ${DOOM*100}%가 타면 모두 끝나요. 모든 가문이 부대를 보내 마신을 둘러싸야 해요.</p><div class="row"><button class="pri" onclick="$('#ov').hidden=true">맞서 싸운다</button></div>`)}
 function end(kind){G.over=true;G.result=kind;if(G.headless)return;const rank=L.filter(l=>l.dmg>0).sort((a,b)=>b.dmg-a.dmg).slice(0,5);
@@ -785,7 +796,7 @@ function setup(){let sel=-1,cls='knight',face=FACES[0];
  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;sel=+b.dataset.h;draw()});
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;face=b.dataset.f;draw()});
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;cls=b.dataset.c;draw()});
- $('#start').onclick=()=>{newGame(sel,$('#nm').value.trim()||'나',{cls,face});G.started=true;$('#ov').hidden=true;render();setTimeout(()=>scrollToTile(L[0].castle),50);loop();showHelp()}};
+ $('#start').onclick=()=>{newGame(sel,$('#nm').value.trim()||'나',{cls,face});G.started=true;$('#ov').hidden=true;render();setTimeout(()=>scrollToTile(L[0].castle),50);loop();startTut()}};
  draw();}
 let timer=null,speed='턴 2분',left=120;
 const fmt=x=>{x=Math.max(0,Math.ceil(x));return x>=60?`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`:`${x}초`};
@@ -798,4 +809,78 @@ $('#t9').onclick=()=>{if(!G.started||G.act===2)return;const h=L[0].h;L.forEach(l
 $('#tlv').onclick=()=>{if(!G.started)return;const me=L[0];for(let i=0;i<3&&me.lv<20;i++){me.xp=needXp(me.lv);gainXp(me,0)}me.food+=800;me.iron+=300;me.gold+=500;UK.forEach(k=>me.g[k]+=20);render()};
 window.__g={G,get T(){return T},get L(){return L},get OCC(){return OCC},tick,newGame,awaken,makeOp,joinOp,estimate,openBox,enhance,spawnArmy};
 setup();
+
+
+// ── 따라 하는 튜토리얼 ──
+const meL=()=>L[G.me];
+const TUT=[
+ {t:'환영해요! 지금부터 화면을 하나씩 짚으면서 따라 해 볼게요. 튜토리얼 동안 시계는 멈춰 있어요.',next:1},
+ {t:'반짝이는 칸이 <b>내 성</b>이에요. 지도에서 내 성을 눌러 보세요.',tile:()=>meL().castle,done:()=>G.sel===meL().castle},
+ {t:'오른쪽에 성 정보가 떴어요. <b>🏰 성 자세히 보기</b>를 눌러서 내 성을 크게 보세요.',hl:'#cdet',done:()=>G.sawCastle},
+ {t:'성은 매 턴 병사를 뽑아요. 이제 병사를 밖으로 내보내요. <b>내 부대</b>에서 <b>🔱 창병</b> 출진 버튼을 누르세요.',hl:'[data-out="s"]',done:()=>armiesOf(meL()).length>0},
+ {t:'성 옆에 금색 테두리 말이 생겼어요. 이게 내 부대예요(지금 골라진 상태). 반짝이는 <b>늑대</b>를 누른 다음, 오른쪽의 <b>⚔️ 이 말로 치기</b>를 누르세요.',tile:()=>G.tutMon,hl:'#go',enter:tutMon,done:()=>armiesOf(meL()).some(a=>a.ord&&a.ord.k==='atk')||!T[G.tutMon]||!T[G.tutMon].mon},
+ {t:'명령을 내렸어요! 이제 위쪽 <b>✅ 준비 완료 · 턴 넘기기</b>를 눌러요. 누를 때마다 부대가 한 칸씩 가요. 늑대와 싸울 때까지 계속 누르세요.',hl:'#one',enter:()=>G.tutT=G.tick,done:()=>!T[G.tutMon].mon||!armiesOf(meL()).length||G.tick>=G.tutT+12},
+ {t:'싸움이 끝났어요! 이번엔 땅을 넓혀요. 내 말을 누르고, <b>흰 테두리(내 땅) 바로 옆 빈 칸</b>을 누른 뒤 턴을 넘기세요. 그 칸에 들어가면 내 땅이 돼요.',hl:'#one',enter:()=>G.tutLand=tilesOf(meL()).length,done:()=>tilesOf(meL()).length>G.tutLand,next:1},
+ {t:'<b>성과 병력 생산</b>에서 성이 뽑을 병종을 고를 수 있어요. 직업마다 전용 병사가 있어요. 아무거나 하나 골라 보세요.',hl:'#castle [data-pr]',enter:()=>G.tutPr=meL().prod,done:()=>meL().prod!==G.tutPr,next:1},
+ {t:'골드가 100이 넘으면 <b>🎁 황금 상자</b>로 장비를 뽑아요. 지금 하나 열고 <b>바로 끼기</b>를 눌러 보세요!',hl:'#bx',done:()=>G.boxed,next:1},
+ {t:'<b>🚩 가문 작전판</b>이에요. 가문원이 작전을 걸면 여기 뜨고, <b>참가</b>를 누르면 내 말이 정해진 자리로 가서 같은 턴에 다 같이 쳐요. 강한 적은 그 칸을 누르고 <b>가문 작전 걸기</b>를 누르세요.',hl:'#war',next:1},
+ {t:'이제 혼자 해 보세요! 튜토리얼이 끝나면 2분 턴 시계가 다시 흘러요. 막히면 위쪽 <b>❓ 사용설명</b>에서 튜토리얼을 다시 할 수 있어요.',next:1,last:1},
+];
+function tutMon(){const me=meL();const d=bfs([me.castle]);let best=null;for(const t of T){if(d[t.id]>=2&&d[t.id]<=4&&t.lord<0&&t.kind==='plain'&&!OCC[t.id]&&!t.hid&&!t.sword){if(!best||d[t.id]<d[best.id])best=t}}
+ if(best){best.mon={lv:1,min:false,hp:monPow(1),max:monPow(1)};G.tutMon=best.id}}
+function startTut(){G.tut=0;G.sel=-1;G.sawCastle=false;G.boxed=false;G.tutWas=G.paused;G.paused=true;$('#ov').hidden=true;tutEnter();render()}
+function tutEnter(){const s=TUT[G.tut];s.scrolled=false;if(s.enter)s.enter()}
+function endTut(){G.tut=null;G.paused=false;$('#tutbox').hidden=true;document.querySelectorAll('.tut-hl').forEach(e=>e.classList.remove('tut-hl'));loop();render()}
+function tutNext(){if(G.tut==null)return;if(G.tut>=TUT.length-1)return endTut();G.tut++;tutEnter();render()}
+function renderTut(){const box=$('#tutbox');if(G.tut==null){box.hidden=true;return}
+ const s=TUT[G.tut];if(s.done&&s.done()){G.tut++;if(G.tut>=TUT.length)return endTut();tutEnter();return render()}
+ box.hidden=false;box.innerHTML=`<div class="tstep">${G.tut+1} / ${TUT.length}</div><p>${s.t}</p><div class="row">${s.next?`<button class="pri" id="tnx">${s.last?'시작하기':s.done?'건너뛰고 다음':'다음'}</button>`:''}<button class="tiny" id="tsk">튜토리얼 끝내기</button></div>`;
+ $('#tnx')&&($('#tnx').onclick=tutNext);$('#tsk').onclick=endTut;
+ if(s.hl){document.querySelectorAll(s.hl).forEach((e,i)=>{e.classList.add('tut-hl');if(i===0&&!s.scrolled){s.scrolled=true;e.scrollIntoView({block:'center',behavior:'smooth'})}})}
+ if(s.tile&&!s.scrolledT){s.scrolledT=true;const id=s.tile();if(id!=null)scrollToTile(id)}}
+function tutTileSvg(){if(G.tut==null)return'';const s=TUT[G.tut];if(!s.tile)return'';const id=s.tile();if(id==null||!T[id])return'';const t=T[id];
+ return`<circle cx="${t.x}" cy="${t.y}" r="20" fill="none" stroke="#7fffd4" stroke-width="4"><animate attributeName="r" values="18;28;18" dur="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.3;1" dur="1.2s" repeatCount="indefinite"/></circle><text class="lbl" x="${t.x}" y="${t.y-30}" style="font-size:13px;fill:#7fffd4">여기!</text>`}
+
+// ── 내 성 자세히 보기 ──
+function castleScene(me){const b=me.b,c=H[me.h].c,W2=640,H2=290,gy=200;let s=`<svg viewBox="0 0 ${W2} ${H2}" width="100%" role="img" aria-label="내 성 그림"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1430"/><stop offset="1" stop-color="#4a2a3a"/></linearGradient></defs>
+ <rect width="${W2}" height="${H2}" fill="url(#sky)"/><circle cx="560" cy="48" r="22" fill="#f1e8d6" opacity=".85"/>
+ <path d="M0 ${gy-20} Q120 ${gy-60} 240 ${gy-25} T480 ${gy-30} T640 ${gy-40} V${H2} H0Z" fill="#2a2433"/><rect y="${gy}" width="${W2}" height="${H2-gy}" fill="#3b3326"/>`;
+ // 밭
+ const fN=Math.min(6,b.farm);for(let i=0;i<Math.max(1,fN);i++){const x=18+(i%3)*42,y=gy+12+Math.floor(i/3)*26;s+=`<rect x="${x}" y="${y}" width="38" height="20" rx="3" fill="${i<fN?'#6f8f3a':'#4a4030'}" stroke="#2a2018"/>`+(i<fN?`<path d="M${x+5} ${y+5}h28M${x+5} ${y+10}h28M${x+5} ${y+15}h28" stroke="#a8c45a" stroke-width="2"/>`:'')}
+ s+=`<text class="cl" x="80" y="${gy+70}">밭 ${b.farm}단계</text>`;
+ // 성벽·탑·본채
+ const wh=34+b.wall*7,wx=190,ww=260;s+=`<rect x="${wx}" y="${gy-wh}" width="${ww}" height="${wh}" fill="#6b6170" stroke="#2a2433" stroke-width="2"/>`;
+ for(let x=wx;x<wx+ww;x+=20)s+=`<rect x="${x}" y="${gy-wh-9}" width="12" height="10" fill="#6b6170" stroke="#2a2433"/>`;
+ [wx-14,wx+ww-16].forEach(x=>{s+=`<rect x="${x}" y="${gy-wh-34}" width="30" height="${wh+34}" fill="#5a5060" stroke="#2a2433" stroke-width="2"/><path d="M${x-4} ${gy-wh-34} L${x+15} ${gy-wh-62} L${x+34} ${gy-wh-34}Z" fill="${mix(c,'#000000',.7)}"/>`});
+ s+=`<rect x="${wx+90}" y="${gy-wh-70}" width="80" height="${wh+70}" fill="#7a7080" stroke="#2a2433" stroke-width="2"/><path d="M${wx+84} ${gy-wh-70} L${wx+130} ${gy-wh-112} L${wx+176} ${gy-wh-70}Z" fill="${c}"/><rect x="${wx+116}" y="${gy-28}" width="28" height="28" rx="14" fill="#1b1522"/>
+ <image href="${IMG[H[me.h].k]}" x="${wx+108}" y="${gy-wh-62}" width="44" height="44" clip-path="url(#cc2)"/><clipPath id="cc2" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
+ <line x1="${wx+130}" y1="${gy-wh-112}" x2="${wx+130}" y2="${gy-wh-140}" stroke="#ccc" stroke-width="2"/><path d="M${wx+130} ${gy-wh-140} h26 l-6 7 l6 7 h-26z" fill="${c}"/>
+ <text class="cl" x="${wx+ww/2}" y="${gy+18}">성벽 ${b.wall}단계 · 성 Lv ${me.lv}</text>`;
+ if(me.shield>0&&!me.swords)s+=`<ellipse cx="${wx+ww/2}" cy="${gy-40}" rx="170" ry="${wh+90}" fill="none" stroke="#8fd3ff" stroke-width="2" stroke-dasharray="6 5" opacity=".7"/>`;
+ if(me.swords)s+=`<text x="${wx+ww/2}" y="${gy-wh-150}" text-anchor="middle" font-size="22">${'🗡️'.repeat(Math.min(me.swords,5))}</text>`;
+ // 병영 천막
+ const bN=Math.min(5,b.barracks);for(let i=0;i<Math.max(1,bN);i++){const x=470+i*30,y=gy-4;s+=`<path d="M${x} ${y} l14 -26 l14 26z" fill="${i<bN?mix(c,'#d9cba0',.5):'#4a4030'}" stroke="#2a2018"/>`}
+ s+=`<text class="cl" x="540" y="${gy+18}">병영 ${b.barracks}단계</text>`;
+ // 대장간
+ s+=`<rect x="470" y="${gy+30}" width="50" height="30" fill="#5a3a2a" stroke="#2a2018"/><rect x="505" y="${gy+14}" width="9" height="18" fill="#3a2a20"/>${b.smith?`<circle cx="510" cy="${gy+6}" r="6" fill="#888" opacity=".6"><animate attributeName="cy" values="${gy+8};${gy-14}" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="2s" repeatCount="indefinite"/></circle><circle cx="495" cy="${gy+45}" r="4" fill="#ff8a2a"/>`:''}<text class="cl" x="495" y="${gy+74}">대장간 ${b.smith}</text>`;
+ // 창고
+ s+=`<rect x="560" y="${gy+34}" width="24" height="24" fill="#8a6a3a" stroke="#2a2018"/><rect x="586" y="${gy+40}" width="18" height="18" fill="#7a5a2a" stroke="#2a2018"/><text class="cl" x="584" y="${gy+74}">창고 ${b.store}</text>`;
+ // 수비병
+ const gs=units(me).concat(UK.filter(k=>!units(me).includes(k)&&me.g[k]>0)).filter(k=>me.g[k]>0);gs.forEach((k,i)=>{const x=200+i*64;s+=`<text x="${x}" y="${gy+48}" font-size="24">${UT[k].ic}</text><text class="cl" x="${x+12}" y="${gy+66}">${me.g[k]}</text>`});
+ if(!gs.length)s+=`<text class="cl" x="320" y="${gy+50}">수비병이 없어요!</text>`;
+ return s+'</svg>'}
+function showCastle(){const me=meL();G.sawCastle=true;const t=troops(me),cap=troopCap(me),gear=heroSt(me,'cap');const war=warTime();
+ const n=2+me.b.barracks+(me.cls==='healer'?2:0);const why={cap:'최대치라서 멈춤',food:'식량 부족으로 멈춤',iron:'철 부족으로 멈춤',off:'꺼 둠'}[me.why];
+ const gdef=Math.round(UK.reduce((s,k)=>s+me.g[k]*UT[k].d,0)*defM(me));
+ const food=4+3*me.b.farm+Math.round(plainsOf(me)*.6)+(me.cls==='builder'?3:0);
+ const row=(a,b2)=>`<div class="kv"><span>${a}</span><b>${b2}</b></div>`;
+ overlay(`<h2>🏰 ${me.name}의 성</h2><p class="mut">${H[me.h].n} 가문 · ${CLS[me.cls][2]} ${CLS[me.cls][0]} · 성 Lv ${me.lv} (경험치 ${me.xp}/${needXp(me.lv)})</p>${castleScene(me)}
+ <div class="cgrid"><div><h3>⚔️ 병사</h3>${row('지금 / 최대',`${t} / ${cap}`)}${row('성 안 수비병',gsum(me))}${row('나가 있는 부대',`${armiesOf(me).length}개 · ${t-gsum(me)}명`)}<p class="mut" style="font-size:12px">최대치 = 기본 60 + 성 Lv×20(${me.lv*20}) + 병영×30(${me.b.barracks*30}) + 장비 ${gear}</p>
+ ${row('생산',`${UT[me.prod].ic} ${UT[me.prod].n} 턴당 ${n}명`)}${why?`<p class="warn">⚠️ ${why}</p>`:''}</div>
+ <div><h3>🛡️ 성 방어력 ${castleDef(me)}</h3>${row('수비병',gdef)}${row('성벽 보너스',`+${20+me.b.wall*15}`)}${row('주인공',heroHome(me)?`+${hSt(me,'def')*4}`:'출진 중/부상')}${war?row('검의 시간','×0.6'):''}${row('보호막',me.shield>0&&!me.swords?`${me.shield}턴`:'없음')}${row('검',`${me.swords}자루`)}</div>
+ <div><h3>🌾 턴당 수입</h3>${row('식량',`+${food}`)}${row('철',`+${1+minesOf(me)*2}`)}${row('골드','+1 (3턴마다)')}${row('땅',`${tilesOf(me).length}/${tileCap(me)}칸 · 광산 ${minesOf(me)}`)}${row('부대 수',`${armiesOf(me).length}/${maxArmies(me)}`)}</div></div>
+ <h3 style="margin-top:12px">🏗️ 건물</h3><div class="bl">${BLD.map(([k,nm,d])=>{const c0=cost(k,me.b[k]),c={f:Math.round(c0.f*disc(me)),i:Math.round(c0.i*disc(me))};const ok=me.b[k]<me.lv&&me.food>=c.f&&me.iron>=c.i;return`<div class="b"><div><b>${nm} ${me.b[k]}단계</b><small>${d}${me.b[k]>=me.lv?' · 성 레벨을 올려야 더 지을 수 있어요':''}</small></div><button data-cb="${k}" ${ok?'':'disabled'}>올리기 🌾${c.f}${c.i?` ⛓️${c.i}`:''}</button></div>`}).join('')}</div>
+ <div class="row"><button class="pri" id="cclose">닫기</button></div>`);
+ document.querySelectorAll('[data-cb]').forEach(b2=>b2.onclick=()=>{const e=build(me,b2.dataset.cb);if(e)toast(e);showCastle()});
+ $('#cclose').onclick=()=>{$('#ov').hidden=true;render()};render()}
 </script></body></html>
