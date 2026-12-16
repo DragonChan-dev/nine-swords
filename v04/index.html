@@ -26,7 +26,7 @@ button.red{background:#7a1f28;border-color:#b03040}
 #clock.war{color:#ffcf6a;font-weight:900}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;max-width:1500px;margin:0 auto;padding:10px 12px 24px}
 @media(max-width:960px){.wrap{grid-template-columns:minmax(0,1fr)}}
-.mapbox{background:var(--sea);border-radius:14px;border:1px solid var(--line);overflow:auto;height:min(72vh,760px);touch-action:pan-x pan-y}
+.mapbox{background:var(--sea);border-radius:14px;border:1px solid var(--line);overflow:auto;height:min(72vh,760px);touch-action:pan-x pan-y;cursor:grab}
 #map{display:block;user-select:none}
 .t{cursor:pointer}.t:hover .hx{filter:brightness(1.15)}
 .lbl{font:900 9px 'Noto Sans KR',sans-serif;fill:#fff;stroke:#1a120a;stroke-width:2.4px;paint-order:stroke;text-anchor:middle;dominant-baseline:central;pointer-events:none}
@@ -101,7 +101,9 @@ input[type=text]{font:16px 'Noto Sans KR';color:var(--ink);background:#2f2539;bo
 .tmr{align-self:center;font-size:14px;color:var(--mut)}.tmr b{color:var(--gold);font-variant-numeric:tabular-nums}
 .ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}.ctl+#clock{margin-left:0}
 .card ul,.card ol{margin:6px 0;padding-left:20px}.card li{margin:3px 0}.card h3{margin-top:14px;color:var(--gold)}
-@media(min-width:961px){.mapbox{position:sticky;top:64px}}
+
+.mapwrap{position:relative;align-self:start}@media(min-width:961px){.mapwrap{position:sticky;top:64px}}.mapbox.drag{cursor:grabbing}
+.zoomctl{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:5}.zoomctl button{width:40px;height:40px;padding:0;font-size:20px;border-radius:10px;background:rgba(20,16,30,.85);box-shadow:0 2px 8px #0008}.zoomctl .zl{font-size:11px;text-align:center;color:#cfc6a8;background:rgba(20,16,30,.85);border-radius:6px;padding:2px 0}
 .shake{animation:shake .12s infinite}
 @keyframes shake{0%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.06)}100%{transform:rotate(-8deg) scale(1)}}
 .hammer{animation:ham .25s infinite alternate;transform-origin:70% 80%}
@@ -117,7 +119,7 @@ input[type=text]{font:16px 'Noto Sans KR';color:var(--ink);background:#2f2539;bo
 <div id="top"></div>
 <div id="alert" hidden></div>
 <div class="wrap">
- <div class="mapbox" id="mapbox"><svg id="map" role="img" aria-label="전장 지도"></svg></div>
+ <div class="mapwrap"><div class="mapbox" id="mapbox"><svg id="map" role="img" aria-label="전장 지도"></svg></div><div class="zoomctl"><button id="zin" title="확대 (휠 위로)" aria-label="확대">＋</button><div class="zl" id="zl">100%</div><button id="zout" title="축소 (휠 아래로)" aria-label="축소">－</button><button id="zfit" title="지도 전체 보기" aria-label="전체 보기">🗺️</button><button id="zme" title="내 성으로" aria-label="내 성으로">🏰</button></div></div>
  <aside>
   <div class="box" id="sel"></div>
   <div class="box" id="army"></div>
@@ -276,7 +278,7 @@ function newLord(h,name,human){
 }
 function spawnMon(t,minion){const dc=hd(t,T[G.center])/G.maxd;let lv=clamp(Math.round((1-dc)*12+rnd(3)),1,15);if(minion)lv=clamp(lv+3,4,18);t.mon={lv,min:!!minion,hp:monPow(lv),max:monPow(lv)}}
 function newGame(h,name,hero,world){
- G.world=world||'main';genMap();L=[];G.A=[];G.aid=1;G.ops=[];G.oid=1;G.chat=[];G.tick=0;G.act=1;G.demon=null;G.over=false;G.log=[];G.sel=-1;G.selA=null;G.me=0;G.heroGo=true;G.revenge=null;G.alerts=[];
+ G.world=world||'main';if(!G.zoom)G.zoom=1.5;genMap();L=[];G.A=[];G.aid=1;G.ops=[];G.oid=1;G.chat=[];G.tick=0;G.act=1;G.demon=null;G.over=false;G.log=[];G.sel=-1;G.selA=null;G.me=0;G.heroGo=true;G.revenge=null;G.alerts=[];
  newLord(h,name||'나',true);if(hero){L[0].cls=hero.cls;L[0].hero={cls:hero.cls,face:hero.face,hp:BASE[hero.cls].hp,inj:0,eq:{head:null,chest:null,arms:null,legs:null,weapon:mkItem('weapon',1,0),shield:null,neck:null,ear:null,ring1:null,ring2:null},bag:[mkItem(hero.cls==='knight'?'shield':hero.cls==='archer'?'arms':hero.cls==='builder'?'head':'neck',1,0)]}}
  for(let i=0;i<9;i++){const n=i===h?3:3;for(let k=0;k<n;k++)newLord(i,nameGen(),false)}
  T.forEach(t=>{if(t.lord<0&&t.kind!=='capital'&&Math.random()<.2)spawnMon(t)});
@@ -531,7 +533,7 @@ function aiArmy(a){
  if(hdi(a.tile,l.castle)>5&&Math.random()<.2)goHome(a);
 }
 function build(l,b){const n=l.b[b];if(n>=l.lv)return'성 레벨보다 높게 지을 수 없어요.';const c0=cost(b,n),c={f:Math.round(c0.f*disc(l)),i:Math.round(c0.i*disc(l))};if(l.food<c.f||l.iron<c.i)return'자원이 모자라요.';l.food-=c.f;l.iron-=c.i;l.b[b]++;gainXp(l,10+n*8);if(l.human)log(`${BLD.find(x=>x[0]===b)[1]}을(를) ${n+1}단계로 올렸어요.`);return''}
-function produce(l){if(!l.auto){l.why='off';return}const u0=UT[l.prod],u=ek(l)==='h3'&&l.prod==='P'?{...u0,f:u0.f-1}:u0;let n=2+l.b.barracks+(l.cls==='healer'?2:0);n=Math.round(n*ancM(l)*(ek(l)==='h3'&&morning()?1.15:1));l.why='';if(troopCap(l)-troops(l)<=0){l.why='cap';return}n=Math.min(n,troopCap(l)-troops(l));if(u.f&&l.food<u.f){l.why='food';return}if(u.i&&l.iron<u.i){l.why='iron';return}if(u.g&&l.gold<u.g){l.why='gold';return}if(u.half)n=Math.max(1,Math.floor(n/2));if(u.g)n=Math.min(n,Math.floor(l.gold/u.g));if(u.f)n=Math.min(n,Math.floor(l.food/u.f));if(u.i)n=Math.min(n,Math.floor(l.iron/u.i));if(n<=0)return;l.g[l.prod]+=n;l.food-=n*u.f;l.iron-=n*u.i;if(u.g)l.gold-=n*u.g}
+function produce(l){l.q=l.q||[];const qo=l.q[0];const pk=qo?qo.k:l.prod;if(!qo&&!l.auto){l.why='off';return}const u0=UT[pk],u=ek(l)==='h3'&&pk==='P'?{...u0,f:u0.f-1}:u0;let n=2+l.b.barracks+(l.cls==='healer'?2:0);n=Math.round(n*ancM(l)*(ek(l)==='h3'&&morning()?1.15:1));l.why='';if(troopCap(l)-troops(l)<=0){l.why='cap';return}n=Math.min(n,troopCap(l)-troops(l));if(u.f&&l.food<u.f){l.why='food';return}if(u.i&&l.iron<u.i){l.why='iron';return}if(u.g&&l.gold<u.g){l.why='gold';return}if(u.half)n=Math.max(1,Math.floor(n/2));if(u.g)n=Math.min(n,Math.floor(l.gold/u.g));if(u.f)n=Math.min(n,Math.floor(l.food/u.f));if(u.i)n=Math.min(n,Math.floor(l.iron/u.i));if(qo)n=Math.min(n,qo.n);if(n<=0)return;l.g[pk]+=n;if(qo){qo.n-=n;if(qo.n<=0){l.q.shift();if(l.human)log(`🏭 주문한 ${UT[pk].ic}${UT[pk].n} ${qo.t}명을 다 뽑았어요.`)}}l.food-=n*u.f;l.iron-=n*u.i;if(u.g)l.gold-=n*u.g}
 
 function dropSwords(l){const c=T[l.castle];let n=l.swords;l.swords=0;
  const spots=bfs([c.id]).map((d,i)=>[d,i]).filter(([d,i])=>d>=1&&d<=3&&T[i].kind!=='castle'&&T[i].kind!=='capital'&&!T[i].ash&&!T[i].sword&&!T[i].hid&&!OCC[i]).sort((a,b)=>a[0]-b[0]);
@@ -624,12 +626,16 @@ function tileSvg(t){
  if(G.demon&&G.demon.tile===t.id)s+=`<circle cx="${t.x}" cy="${t.y}" r="19" fill="#ff3b2f55"/><image href="${IMG.demon}" x="${t.x-17}" y="${t.y-17}" width="34" height="34" clip-path="url(#cc)"/>`;
  return s+'</g>';
 }
+// 체스 말 모양: 보병·창병=폰, 기병류=나이트, 사격·마법=비숍, 공성=룩, 성기사단=퀸
+const PSH={I:'p',s:'p',c:'n',K:'n',M:'n',a:'b',L:'b',B:'b',X:'b',H:'b',D:'b',k:'r',E:'r',R:'r',P:'q'};
+const PCP={p:'M-5 3 L-3 -4 L3 -4 L5 3 Z M0 -13 a5 5 0 1 0 .01 0 Z',n:'M-6 3 L-5 -3 Q-7 -9 -2 -14 L-.5 -18 L1.5 -14 Q7 -12 7.5 -6 Q7.5 -4 5.5 -4 L2 -6 L5 3 Z',b:'M-5 3 L-3 -5 L3 -5 L5 3 Z M0 -17 Q5 -12 3.6 -6 L-3.6 -6 Q-5 -12 0 -17 Z M0 -21 a1.8 1.8 0 1 0 .01 0 Z',r:'M-6 3 L-5 -8 L5 -8 L6 3 Z M-7 -8 L-7 -15 L-4.5 -15 L-4.5 -12 L-1.3 -12 L-1.3 -15 L1.3 -15 L1.3 -12 L4.5 -12 L4.5 -15 L7 -15 L7 -8 Z',q:'M-5 3 L-3 -6 L3 -6 L5 3 Z M-6 -6 L-7.5 -15 L-3.5 -10.5 L0 -17 L3.5 -10.5 L7.5 -15 L6 -6 Z'};
+function pieceSvg(x,y,sh,c,st,sw){const g=`translate(${x} ${y+2})`;return`<ellipse cx="${x}" cy="${y+12}" rx="11" ry="3.2" fill="#0007"/><g transform="${g}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"><rect x="-10" y="5" width="20" height="5" rx="2" fill="${mix(c,'#000000',.45)}"/><rect x="-7.5" y="2.5" width="15" height="3.5" rx="1.5" fill="${mix(c,'#000000',.25)}"/><path d="${PCP[sh]}" fill="${c}"/></g>`}
 function piecesSvg(){const me=L[G.me];let s='',ln2='';
  G.A.forEach(a=>{if(a.dead)return;const l=L[a.lord],t=T[a.tile];const mine=a.lord===me.id,ally=l.h===me.h;
   if(a.ord&&ally){const g=T[a.ord.to];ln2+=`<line x1="${t.x}" y1="${t.y}" x2="${g.x}" y2="${g.y}" stroke="${mine?'#ffd25e':mix(H[l.h].c,'#ffffff',.5)}" stroke-width="${mine?2.5:1.8}" stroke-dasharray="${a.ord.k==='atk'?'2 0':'5 4'}" opacity=".85" marker-end="url(#ar)"/>`}
-  s+=`<g class="pc"><circle cx="${t.x}" cy="${t.y}" r="13" fill="${mix(H[l.h].c,'#000000',.7)}" stroke="${mine?'#ffd25e':ally?'#ffffff':'#000'}" stroke-width="${mine?3:ally?1.6:1.2}"/>`;
+  s+=`<g class="pc">`+pieceSvg(t.x,t.y,PSH[a.type]||'p',H[l.h].c,mine?'#ffd25e':ally?'#ffffff':'#111',mine?2:ally?1.3:1);
   if(G.selA===a.id)s+=`<circle cx="${t.x}" cy="${t.y}" r="18" fill="none" stroke="#ffd25e" stroke-width="2.5" stroke-dasharray="4 3"><animate attributeName="r" values="16;19;16" dur="1s" repeatCount="indefinite"/></circle>`;
-  s+=`<text class="emo" x="${t.x}" y="${t.y-2}" font-size="13">${UT[a.type].ic}</text><text class="lbl" x="${t.x}" y="${t.y+12}">${a.n}</text>${a.hero?`<text class="emo" x="${t.x+10}" y="${t.y-11}" font-size="10">👑</text>`:''}${a.op&&ally?`<text class="emo" x="${t.x-11}" y="${t.y-11}" font-size="9">🚩</text>`:''}</g>`});
+  s+=`<circle cx="${t.x+9}" cy="${t.y-9}" r="6.5" fill="#15111f" stroke="${mine?'#ffd25e':'#ffffff55'}" stroke-width="1"/><text class="emo" x="${t.x+9}" y="${t.y-9}" font-size="8">${UT[a.type].ic}</text><text class="lbl" x="${t.x}" y="${t.y+17}">${a.n}</text>${a.hero?`<text class="emo" x="${t.x-9}" y="${t.y-14}" font-size="10">👑</text>`:''}${a.op&&ally?`<text class="emo" x="${t.x-11}" y="${t.y-11}" font-size="9">🚩</text>`:''}</g>`});
  G.ops.forEach(op=>{if(op.done)return;const t=T[op.X];const mineH=op.h===me.h;const hz=hostile(L[op.leader],op.X);const vs=hz&&(hz.k==='castle'?hz.o.h:hz.k==='army'?L[hz.b.lord].h:-1);
   if(op.kind==='atk'&&(mineH||vs===me.h)){const left=Math.max(0,op.go-G.tick);s+=`<circle cx="${t.x}" cy="${t.y}" r="24" fill="none" stroke="${mineH?'#ffd25e':'#ff3b3b'}" stroke-width="3" stroke-dasharray="6 4"><animate attributeName="stroke-dashoffset" values="0;20" dur="1s" repeatCount="indefinite"/></circle><text class="lbl" x="${t.x}" y="${t.y-26}" style="font-size:11px;fill:${mineH?'#ffd25e':'#ff8080'}">${mineH?'⚔️':'⚠️'}${left?left:'돌격!'}</text>`;
    if(mineH&&left)Object.entries(op.slots).forEach(([id,sl])=>{const a=G.A.find(x=>x.id==id);if(!a||a.tile===sl)return;const q=T[sl];s+=`<polygon points="${hexPts(q.x,q.y,SZ-5)}" fill="none" stroke="${mix(H[me.h].c,'#ffffff',.4)}" stroke-width="1.5" stroke-dasharray="3 3"/><text class="emo" x="${q.x}" y="${q.y}" font-size="11" opacity=".55">${UT[a.type].ic}</text>`})}});
@@ -637,7 +643,7 @@ function piecesSvg(){const me=L[G.me];let s='',ln2='';
 function render(){
  const me=L[G.me];
  G.hint=new Set();{const d=bfs(T.filter(t=>t.lord===me.id).map(t=>t.id));T.forEach(t=>{if(t.hid&&d[t.id]<=3)G.hint.add(t.id)})}
- const svg=$('#map');const w=COLS*W+W/2+8,h=ROWS*1.5*SZ+SZ/2+8;svg.setAttribute('width',w);svg.setAttribute('height',h);svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ const svg=$('#map');const w=COLS*W+W/2+8,h=ROWS*1.5*SZ+SZ/2+8;const z=G.zoom||1;svg.setAttribute('width',Math.round(w*z));svg.setAttribute('height',Math.round(h*z));$('#zl').textContent=Math.round(z*100)+'%';svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
  svg.innerHTML=`<defs><clipPath id="cc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`+T.map(tileSvg).join('')+`<g pointer-events="none">${piecesSvg()}</g>`;
  const ph=G.tick%DAY,war=warTime();
  $('#top').innerHTML=`<div class="me">${me.hero?`<span style="font-size:30px;line-height:1">${me.hero.face}</span>`:''}<img src="${IMG[H[me.h].k]}" alt=""><div><div><b>${me.name}</b> <span class="hbadge" style="background:${H[me.h].c}">내 가문 · ${H[me.h].n}</span> <span class="mut" style="font-size:12px" title="${EMB[H[me.h].k][2]}">${H[me.h].e} ${EMB[H[me.h].k][1]}</span> · <span class="lv">성 Lv ${me.lv}</span></div><div class="xp" title="경험치"><i style="width:${me.lv>=20?100:Math.round(me.xp/needXp(me.lv)*100)}%"></i></div></div></div>
@@ -756,19 +762,45 @@ function renderSwords(){
 }
 function renderCastle(){
  const me=L[G.me];const el=$('#castle');
- el.innerHTML=`<h3>🏰 성과 병력 생산 · Lv ${me.lv}</h3><p class="mut" style="font-size:13px">성은 턴마다 병사를 <b>계속</b> 뽑아요 (턴당 ${2+me.b.barracks+(me.hero&&me.hero.cls==='healer'?2:0)}명). 뽑을 병종을 고르세요. 성에 남은 병사는 수비병이에요.</p>
+ el.innerHTML=`<h3>🏰 성과 병력 생산 · Lv ${me.lv}</h3><p class="mut" style="font-size:13px">병종을 고르고 <b>몇 명 뽑을지 주문</b>하세요. 성은 주문 순서대로 턴마다 ${2+me.b.barracks+(me.cls==='healer'?2:0)}명씩 뽑아요. 주문이 다 끝나면 고른 병종을 자동으로 계속 뽑아요(끌 수 있어요). 성에 남은 병사는 수비병이에요.</p>
  <div class="row">${units(me).map(k=>`<button class="cls ${me.prod===k?'sel':''}" data-pr="${k}" title="${ust(k)} — ${UT[k].tip}">${UT[k].ic} ${UT[k].n}<small>🌾${UT[k].f}${UT[k].i?` ⛓️${UT[k].i}`:''}${UT[k].g?` 💰${UT[k].g}`:''} · 수비 ${me.g[k]}<br>${ust(k)}</small></button>`).join('')}</div>
- ${me.why?`<p class="warn">⚠️ 생산 멈춤: ${{cap:`병사가 최대치(${troopCap(me)})예요. 출진한 부대도 최대치에 들어가요. 성 레벨을 올리거나 병영을 지으면 늘어나요.`,food:'식량이 모자라요. 밭을 짓고, 들판을 차지하고, 몬스터를 잡으세요.',iron:`철이 모자라요(${UT[me.prod].n}은 철이 필요해요). 광산(⛏️)을 차지하거나 창병을 뽑으세요.`,off:'생산을 멈춰 뒀어요.'}[me.why]}</p>`:''}<div class="row" style="align-items:center"><button class="tiny" id="au">${me.auto?'⏸ 생산 멈추기':'▶ 생산 다시 켜기'}</button><span class="mut">성 방어력 ${castleDef(me)} · 경험치 ${me.xp}/${needXp(me.lv)}</span></div>
+ ${me.why?`<p class="warn">⚠️ 생산 멈춤: ${{cap:`병사가 최대치(${troopCap(me)})예요. 출진한 부대도 최대치에 들어가요. 성 레벨을 올리거나 병영을 지으면 늘어나요.`,food:'식량이 모자라요. 밭을 짓고, 들판을 차지하고, 몬스터를 잡으세요.',iron:`철이 모자라요(${UT[(me.q&&me.q[0]||{k:me.prod}).k].n}은 철이 필요해요). 광산(⛏️)을 차지하거나 창병을 뽑으세요.`,off:'주문이 없고 자동 생산이 꺼져 있어요. 아래에서 병사를 주문하세요.',gold:'골드가 모자라요(기사단은 1명당 💰3).'}[me.why]}</p>`:''}<div class="row" style="align-items:center"><span>${UT[me.prod].ic} <b>${UT[me.prod].n}</b> 주문:</span>${[5,10,20,50].map(n=>`<button class="tiny" data-ord="${n}" title="🌾${UT[me.prod].f*n}${UT[me.prod].i?` ⛓️${UT[me.prod].i*n}`:''}${UT[me.prod].g?` 💰${UT[me.prod].g*n}`:''}">+${n}명</button>`).join('')}</div>
+ <div class="mut" style="font-size:13px">📋 생산 대기열: ${(me.q||[]).length?(me.q||[]).map((o,i)=>`<span class="pill">${UT[o.k].ic}${UT[o.k].n} ${o.n}${o.n<o.t?`/${o.t}`:''}명 <button class="tiny" data-qx="${i}" aria-label="주문 취소">✕</button></span>`).join(' → '):'비어 있음'}</div>
+ <div class="row" style="align-items:center"><button class="tiny" id="au">${me.auto?`⏸ 자동 생산 끄기 (지금: ${UT[me.prod].n} 자동)`:'▶ 주문 없을 때 자동 생산 켜기'}</button><span class="mut">성 방어력 ${castleDef(me)} · 경험치 ${me.xp}/${needXp(me.lv)}</span></div>
  <div class="bl">${BLD.map(([k,n,d])=>{const c0=cost(k,me.b[k]),c={f:Math.round(c0.f*disc(me)),i:Math.round(c0.i*disc(me))};const ok=me.b[k]<me.lv&&me.food>=c.f&&me.iron>=c.i;return`<div class="b"><div><b>${n} ${me.b[k]}단계</b><small>${d}</small></div><button data-b="${k}" ${ok?'':'disabled'}>올리기 🌾${c.f}${c.i?` ⛓️${c.i}`:''}</button></div>`}).join('')}</div>
  ${gsum(me)<10&&!armiesOf(me).length?`<p class="warn">성이 텅 비었어요. 버티기 힘들면 다른 곳에 성을 다시 세울 수 있어요.</p><div class="row"><button class="red" id="reb">🏚️ 다른 곳에 성 다시 세우기</button></div>`:''}<div class="row"><button id="cdet2">🏰 성 자세히 보기</button><button id="home">내 성으로 이동</button></div>`;
  el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const e=build(me,b.dataset.b);if(e)toast(e);render()});
  el.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{me.prod=b.dataset.pr;render()});
+ el.querySelectorAll('[data-ord]').forEach(b=>b.onclick=()=>{me.q=me.q||[];const n=+b.dataset.ord;const last=me.q[me.q.length-1];if(last&&last.k===me.prod){last.n+=n;last.t+=n}else me.q.push({k:me.prod,n,t:n});toast(`📋 ${UT[me.prod].n} ${n}명 주문`);render()});
+ el.querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{me.q.splice(+b.dataset.qx,1);render()});
  $('#au').onclick=()=>{me.auto=!me.auto;render()};
  $('#cdet2').onclick=showCastle;const rb=$('#reb');if(rb)rb.onclick=()=>{rebuild(me,me.h,true);toast('🏚️ 새 자리에 성을 세웠어요. 보호막 40턴');G.sel=me.castle;render();scrollToTile(me.castle)};
  $('#home').onclick=()=>{G.sel=me.castle;render();scrollToTile(me.castle)};
 }
-function scrollToTile(id){const b=$('#mapbox'),t=T[id];b.scrollTo({left:t.x-b.clientWidth/2,top:t.y-b.clientHeight/2,behavior:'smooth'})}
-$('#map').addEventListener('click',e=>{const g=e.target.closest('.t');if(!g||!G.started)return;const id=+g.dataset.id;const me=L[G.me];const a=OCC[id];
+function scrollToTile(id){const b=$('#mapbox'),t=T[id],z=G.zoom||1;b.scrollTo({left:t.x*z-b.clientWidth/2,top:t.y*z-b.clientHeight/2,behavior:'smooth'})}
+// ── 지도 확대·축소 (휠, 두 손가락, 버튼, 끌어서 이동) ──
+const ZMIN=.35,ZMAX=3;
+function setZoom(nz,cx,cy){const b=$('#mapbox'),svg=$('#map');const oz=G.zoom||1;nz=Math.max(ZMIN,Math.min(ZMAX,nz));if(Math.abs(nz-oz)<.001)return;
+ if(cx==null){cx=b.clientWidth/2;cy=b.clientHeight/2}
+ const mx=(b.scrollLeft+cx)/oz,my=(b.scrollTop+cy)/oz;G.zoom=nz;
+ const w=COLS*W+W/2+8,h=ROWS*1.5*SZ+SZ/2+8;svg.setAttribute('width',Math.round(w*nz));svg.setAttribute('height',Math.round(h*nz));
+ b.scrollLeft=mx*nz-cx;b.scrollTop=my*nz-cy;$('#zl').textContent=Math.round(nz*100)+'%'}
+(()=>{const b=$('#mapbox');
+ $('#zin').onclick=()=>setZoom((G.zoom||1)*1.25);$('#zout').onclick=()=>setZoom((G.zoom||1)/1.25);
+ $('#zfit').onclick=()=>{const w=COLS*W+W/2+8,h=ROWS*1.5*SZ+SZ/2+8;setZoom(Math.min(b.clientWidth/w,b.clientHeight/h));b.scrollTo(0,0)};
+ $('#zme').onclick=()=>{if(G.started)scrollToTile(L[G.me].castle)};
+ b.addEventListener('wheel',e=>{e.preventDefault();const r=b.getBoundingClientRect();setZoom((G.zoom||1)*Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ // 마우스로 끌어서 이동 (조금 움직이면 클릭으로 안 침)
+ let d=null;b.addEventListener('mousedown',e=>{if(e.button!==0)return;d={x:e.clientX,y:e.clientY,l:b.scrollLeft,t:b.scrollTop,m:false}});
+ window.addEventListener('mousemove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.m&&Math.hypot(dx,dy)>5){d.m=true;b.classList.add('drag')}if(d.m){b.scrollLeft=d.l-dx;b.scrollTop=d.t-dy}});
+ window.addEventListener('mouseup',()=>{if(d&&d.m){G.dragged=Date.now()}d=null;b.classList.remove('drag')});
+ // 두 손가락으로 벌리고 오므리기
+ let p=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ b.addEventListener('touchstart',e=>{if(e.touches.length===2){const r=b.getBoundingClientRect();p={d:dist(e.touches),z:G.zoom||1,cx:(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,cy:(e.touches[0].clientY+e.touches[1].clientY)/2-r.top}}},{passive:true});
+ b.addEventListener('touchmove',e=>{if(p&&e.touches.length===2){e.preventDefault();setZoom(p.z*dist(e.touches)/p.d,p.cx,p.cy)}},{passive:false});
+ b.addEventListener('touchend',e=>{if(e.touches.length<2)p=null});
+})();
+$('#map').addEventListener('click',e=>{if(G.dragged&&Date.now()-G.dragged<200)return;const g=e.target.closest('.t');if(!g||!G.started)return;const id=+g.dataset.id;const me=L[G.me];const a=OCC[id];
  if(a&&a.lord===me.id){G.selA=G.selA===a.id?null:a.id;G.sel=id;render();return}
  const sa=G.selA?G.A.find(x=>x.id===G.selA):null;
  if(sa&&!hostile(me,id)){if(passable(id)||T[id].kind==='castle'&&T[id].lord===me.id){sa.op=null;sa.ord={k:'move',to:id}}}
@@ -834,7 +866,8 @@ function showAwaken(){if(G.headless)return;overlay(`<div style="text-align:cente
 function end(kind){G.over=true;G.result=kind;if(G.headless)return;const rank=L.filter(l=>l.dmg>0).sort((a,b)=>b.dmg-a.dmg).slice(0,5);
  overlay(`<h2>${kind==='seal'?'마신을 다시 봉인했어요':'세상이 잿더미가 됐어요'}</h2><p>${kind==='seal'?'아홉 가문이 힘을 합쳐 마신을 쓰러뜨렸어요.':'마신을 막지 못했어요.'}</p><h3>마신에게 준 피해</h3><ol>${rank.map(l=>`<li>${ln(l)} ${l.dmg}</li>`).join('')||'<li>없음</li>'}</ol><div class="row"><button class="pri" onclick="location.reload()">처음부터</button></div>`)}
 function setup(){let sel=-1,cls='knight',face=FACES[0],world='novice';
- const draw=()=>{overlay(`<h2>9가지 문장 전쟁</h2><p>성 하나로 시작해요. 성은 쉬지 않고 병사를 뽑고, 병사는 <b>부대(말)</b>가 되어 지도 위를 움직여요. 창병은 길을 막고, 기병은 두 칸을 달리고, 궁병은 멀리서 쏘고, 투석기는 성벽을 부숴요.</p><p>같은 가문 영주들도 저마다 말을 움직여요. <b>가문 작전</b>이 뜨면 누가 어디를 맡을지 지도에 보이니, 빈 자리를 채워 같은 순간에 둘러싸서 치세요. 지도 어딘가에 <b>검 9자루</b>가 숨어 있고, 아홉 자루를 모두 모은 가문이 이 세상을 얻는다고 전해져요.</p><p class="mut">함께 싸울 문장을 고르세요. 같은 가문 영주들은 AI예요.</p>
+ const sv=savedInfo();
+ const draw=()=>{overlay(`<h2>9가지 문장 전쟁</h2>${sv&&!sv.over?`<div class="warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><span>💾 저장된 게임: <b>${sv.name}</b> · ${H[sv.h].n} · 성 Lv ${sv.lv} · ${sv.tick}턴 · ${sv.world==='novice'?'🌱 수련 세계':'⚔️ 메인 세계'}</span><button class="pri" id="cont">▶ 이어하기</button></div><p class="mut" style="font-size:12px">아래에서 새로 시작하면 저장된 게임은 지워져요.</p>`:''}<p>성 하나로 시작해요. 성은 쉬지 않고 병사를 뽑고, 병사는 <b>부대(말)</b>가 되어 지도 위를 움직여요. 창병은 길을 막고, 기병은 두 칸을 달리고, 궁병은 멀리서 쏘고, 투석기는 성벽을 부숴요.</p><p>같은 가문 영주들도 저마다 말을 움직여요. <b>가문 작전</b>이 뜨면 누가 어디를 맡을지 지도에 보이니, 빈 자리를 채워 같은 순간에 둘러싸서 치세요. 지도 어딘가에 <b>검 9자루</b>가 숨어 있고, 아홉 자루를 모두 모은 가문이 이 세상을 얻는다고 전해져요.</p><p class="mut">함께 싸울 문장을 고르세요. 같은 가문 영주들은 AI예요.</p>
  <div class="hg">${H.map((x,i)=>`<button data-h="${i}" class="${sel===i?'sel':''}"><img src="${IMG[x.k]}" alt=""><span style="color:${x.c}">${x.n}</span><small>${x.e} · ${EMB[x.k][1]}</small><small style="color:#cfc6a8">${EMB[x.k][2]}</small></button>`).join('')}</div>
  <p style="color:#ffb86b;font-size:13px;margin:6px 0 0">⚠️ 한 번 고른 문장은 바꿀 수 없어요. 다른 문장으로 가려면 새 영주로 처음부터 키워야 해요.</p>
  <h3 style="margin-top:6px">나만의 캐릭터</h3><p class="mut">얼굴</p><div class="row" id="faces">${FACES.map(f=>`<button data-f="${f}" class="face ${f===face?'sel':''}">${f}</button>`).join('')}</div>
@@ -846,13 +879,21 @@ function setup(){let sel=-1,cls='knight',face=FACES[0],world='novice';
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;face=b.dataset.f;draw()});
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;cls=b.dataset.c;draw()});
  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;world=b.dataset.w;draw()});
- $('#start').onclick=()=>{newGame(sel,$('#nm').value.trim()||'나',{cls,face},world);G.started=true;$('#ov').hidden=true;render();setTimeout(()=>scrollToTile(L[0].castle),50);loop();startTut()}};
+ if($('#cont'))$('#cont').onclick=()=>{if(!loadGame())return toast('불러오지 못했어요.');G.started=true;$('#ov').hidden=true;render();setTimeout(()=>scrollToTile(L[G.me].castle),50);loop();log('💾 저장된 게임을 이어서 해요.',1);render()};
+ $('#start').onclick=()=>{clearSave();newGame(sel,$('#nm').value.trim()||'나',{cls,face},world);G.started=true;$('#ov').hidden=true;render();setTimeout(()=>scrollToTile(L[0].castle),50);loop();startTut()}};
  draw();}
 let timer=null,speed='턴 2분',left=120;
+// ── 저장: 브라우저에 자동 저장, 다시 열면 이어하기 ──
+const SKEY='9swords-v04-save';
+function saveGame(){if(!G.started||G.headless)return;try{const g={...G};delete g.hint;localStorage.setItem(SKEY,JSON.stringify({v:1,G:g,T,L,speed,at:Date.now()}))}catch(e){}}
+function savedInfo(){try{const d=JSON.parse(localStorage.getItem(SKEY)||'null');if(!d||!d.L||!d.L[0])return null;const me=d.L[d.G.me||0];return{name:me.name,h:me.h,lv:me.lv,tick:d.G.tick,world:d.G.world,over:d.G.over,at:d.at}}catch(e){return null}}
+function loadGame(){try{const d=JSON.parse(localStorage.getItem(SKEY));T=d.T;L=d.L;Object.keys(G).forEach(k=>delete G[k]);Object.assign(G,d.G);OCC=new Array(T.length).fill(null);G.A.forEach(a=>{if(!a.dead)OCC[a.tile]=a});G.tut=null;G.paused=false;G.fallShown=false;if(d.speed&&SEC[d.speed])speed=d.speed;return true}catch(e){return false}}
+function clearSave(){try{localStorage.removeItem(SKEY)}catch(e){}}
+addEventListener('beforeunload',saveGame);setInterval(saveGame,5000);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
 const fmt=x=>{x=Math.max(0,Math.ceil(x));return x>=60?`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`:`${x}초`};
 function upTimer(){const e=$('#tm');if(e)e.textContent=fmt(left)}
-function loop(){clearInterval(timer);left=SEC[speed];timer=setInterval(()=>{if(!G.started||G.over||G.paused)return;left-=.5;if(left<=0){left=SEC[speed];tick()}else upTimer()},500)}
-function nextTurn(){left=SEC[speed];tick(true)}
+function loop(){clearInterval(timer);left=SEC[speed];timer=setInterval(()=>{if(!G.started||G.over||G.paused)return;left-=.5;if(left<=0){left=SEC[speed];tick();saveGame()}else upTimer()},500)}
+function nextTurn(){left=SEC[speed];tick(true);saveGame()}
 function cycleSpeed(){speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];$('#speed').textContent='진행: '+speed;loop();render()}
 $('#speed').onclick=cycleSpeed;
 $('#t9').onclick=()=>{if(!G.started||G.act===2)return;const h=L[0].h;L.forEach(l=>l.swords=0);T.forEach(t=>{t.hid=false;t.sword=false});L[0].swords=9;log(`(시험) ${hn(h)} 가문에 9검을 몰아줬어요.`);awaken();render()};
@@ -969,5 +1010,5 @@ function showFall(){G.fallShown=true;G.paused=true;const me=L[G.me];const x=H[me
  <p class="mut">⚠️ 한 번 맹세한 문장은 바꿀 수 없어요. 다른 문장으로 가려면 레벨·장비·골드를 모두 버리고 새 영주로 처음부터 키워야 해요.</p>
  <div class="row"><button id="newlord">🆕 다른 문장으로 새로 시작 (전부 초기화)</button></div>`);
  $('[data-rh]').onclick=()=>{if(!rebuild(me,me.h))return toast('세울 자리가 없어요.');G.fallShown=false;G.paused=false;$('#ov').hidden=true;log(`🏚️ ${ln(me)}이(가) ${hn(me.h)} 땅에 성을 다시 세웠어요.`,1);G.sel=me.castle;render();scrollToTile(me.castle)};
- $('#newlord').onclick=()=>{overlay(`<h2>정말 새로 시작할까요?</h2><p>성 레벨, 경험치, 골드, 건물, 주인공과 장비가 <b>모두 사라져요</b>. 새 문장을 골라 1레벨부터 다시 키워요.</p><div class="row"><button class="pri" id="nl1">새로 시작</button><button id="nl0">아니요, 돌아가기</button></div>`);$('#nl1').onclick=()=>location.reload();$('#nl0').onclick=showFall}}
+ $('#newlord').onclick=()=>{overlay(`<h2>정말 새로 시작할까요?</h2><p>성 레벨, 경험치, 골드, 건물, 주인공과 장비가 <b>모두 사라져요</b>. 새 문장을 골라 1레벨부터 다시 키워요.</p><div class="row"><button class="pri" id="nl1">새로 시작</button><button id="nl0">아니요, 돌아가기</button></div>`);$('#nl1').onclick=()=>{clearSave();G.started=false;location.reload()};$('#nl0').onclick=showFall}}
 </script></body></html>
