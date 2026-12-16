@@ -319,16 +319,17 @@ const OFFDROP=2*DAY;
 const warTime=()=>G.act===1&&(G.tick%DAY)>=DAY-WAR;
 function protect(l){return 100+150*l.b.store}
 const heroHome=l=>heroUp(l)&&!armiesOf(l).some(a=>a.hero);
-const castleDef=o=>Math.round(ancM(o)*(ek(o)==='h1'?1.05:1)*((UK.reduce((s,k)=>s+o.g[k]*UT[k].d,0))*defM(o)+(heroHome(o)?hSt(o,'def')*4:0)+20+o.b.wall*15)*(warTime()?.6:1));
+const castleDef=o=>Math.round(twDef(o)*ancM(o)*(ek(o)==='h1'?1.05:1)*((UK.reduce((s,k)=>s+o.g[k]*UT[k].d,0))*defM(o)+(heroHome(o)?hSt(o,'def')*4:0)+20+o.b.wall*15)*(warTime()?.6:1));
 const castleOpen=o=>o.swords>0||o.shield<=0;
 
 // ── 판 위의 말 ──
-const passable=n=>{const t=T[n];return!t.ash&&t.kind!=='capital'&&t.kind!=='castle'&&!OCC[n]&&!t.mon&&!(G.demon&&G.demon.tile===n)};
+const passable=n=>{const t=T[n];return!t.ash&&t.kind!=='capital'&&t.kind!=='castle'&&!OCC[n]&&!t.mon&&!t.tower&&!(G.demon&&G.demon.tile===n)};
 function hostile(l,X){const t=T[X];
  if(G.demon&&G.demon.tile===X)return{k:'demon'};
  if(t.mon&&!t.ash)return{k:'mon',m:t.mon,brawl:true};
  if(t.brawl){const b=G.A.find(x=>!x.dead&&x.tile===X&&L[x.lord].h!==l.h);if(b)return{k:'army',b,brawl:true}}
  const b=OCC[X];if(b&&!b.dead&&L[b.lord].h!==l.h)return{k:'army',b};
+ if(t.tower&&L[t.tower.lord].h!==l.h&&G.act===1)return{k:'tower',tw:t.tower,o:L[t.tower.lord]};
  if(t.kind==='castle'&&L[t.lord].h!==l.h&&G.act===1&&castleOpen(L[t.lord]))return{k:'castle',o:L[t.lord]};
  return null}
 function spawnArmy(l,type,n,hero){
@@ -336,6 +337,16 @@ function spawnArmy(l,type,n,hero){
  const c=T[l.castle];const spot=shuffle(c.nb.slice()).find(passable);if(!spot)return null;
  if(G.tick>0||l.human)l.g[type]-=n;
  const a={id:G.aid++,lord:l.id,type,n,tile:spot,hero:!!hero,ord:null,op:null,wait:0};G.A.push(a);OCC[spot]=a;return a}
+// ── 🗼 방어 타워: 내 성 2칸 안 내 땅에 짓고, 매 턴 가까운 적 부대를 쏨 ──
+const TW_MAX=5;const twCost=lv=>({f:80*lv,i:40*lv,g:30*lv});const twHp=lv=>60+lv*50;const twRng=lv=>lv>=4?3:2;
+const twMaxN=l=>Math.min(4,1+Math.floor(l.lv/5));const towersOf=l=>T.filter(t=>t.tower&&t.tower.lord===l.id);
+function canTower(l,t){return t.lord===l.id&&!t.tower&&t.kind!=='castle'&&t.kind!=='capital'&&!t.ash&&!t.mon&&!OCC[t.id]&&!t.sword&&!t.hid&&hdi(t.id,l.castle)<=2}
+function buildTower(l,id){const t=T[id];if(!canTower(l,t))return'성 2칸 안의 비어 있는 내 땅에만 지을 수 있어요.';if(towersOf(l).length>=twMaxN(l))return`타워는 지금 ${twMaxN(l)}개까지예요 (성 레벨 4마다 +1).`;const c=twCost(1);if(l.food<c.f||l.iron<c.i||l.gold<c.g)return'자원이 모자라요.';l.food-=c.f;l.iron-=c.i;l.gold-=c.g;t.tower={lord:l.id,lv:1,hp:twHp(1)};if(l.human)log('🗼 성 옆에 방어 타워를 지었어요.',1);return''}
+function upTower(l,id){const t=T[id],w=t.tower;if(!w||w.lord!==l.id)return'';if(w.lv>=TW_MAX)return'최고 단계예요.';const c=twCost(w.lv+1);if(l.food<c.f||l.iron<c.i||l.gold<c.g)return'자원이 모자라요.';l.food-=c.f;l.iron-=c.i;l.gold-=c.g;w.lv++;w.hp=twHp(w.lv);if(l.human)log(`🗼 타워를 ${w.lv}단계로 올렸어요.`,1);return''}
+function towerTick(){T.forEach(t=>{const w=t.tower;if(!w)return;const o=L[w.lord];if(!o||!o.alive){t.tower=null;return}if(w.hp<twHp(w.lv))w.hp=Math.min(twHp(w.lv),w.hp+5+w.lv*2);
+ let tg=null;for(const b of G.A){if(b.dead||L[b.lord].h===o.h)continue;const d=hdi(t.id,b.tile);if(d<=twRng(w.lv)&&(!tg||d<hdi(t.id,tg.tile)||b.n>tg.n))tg=b}
+ if(tg){const k=Math.max(1,Math.round((2+w.lv*3)*(1+.1*o.b.smith)/UT[tg.type].d*hpF(tg.type)));tg.n-=k;(G.bt=G.bt||[]).push(tg.tile);gainXp(o,Math.round(k*.3));if(L[tg.lord].human&&k>2)log(`🗼 ${ln(o)}의 타워가 내 ${UT[tg.type].n}을 쏴서 ${k}명이 쓰러졌어요.`);if(o.human&&k>2&&Math.random()<.3)log(`🗼 내 타워가 ${ln(L[tg.lord])}의 ${UT[tg.type].n} ${k}명을 쓰러뜨렸어요.`);if(tg.n<3)kill(tg,true)}})}
+const twDef=o=>1+towersOf(o).reduce((s,t)=>s+.04*t.tower.lv,0);
 function reocc(n){OCC[n]=G.A.find(x=>!x.dead&&x.tile===n)||null}
 function enter(a,n){const o=a.tile;a.tile=n;reocc(o);OCC[n]=a;arrive(a,n)}
 const armiesAt=n=>G.A.filter(x=>!x.dead&&x.tile===n);
@@ -388,6 +399,7 @@ function estimate(a,X){const l=L[a.lord],hz=hostile(l,X);if(!hz)return null;
  const vs=hz.k==='army'?hz.b.type:hz.k==='castle'?'castle':hz.k==='mon'?'mon':null;
  let A=crew.reduce((s,c)=>s+atkVal(c,vs),0);
  if(hz.k==='mon')D=hz.m.hp;
+ else if(hz.k==='tower')D=hz.tw.hp;
  else if(hz.k==='army'){sd=support(L[hz.b.lord].h,X,hz.b);D=defVal(hz.b,a.type)*(1+sd.v)}
  else{sd=support(hz.o.h,X,null);D=castleDef(hz.o)*(1+sd.v*.8)}
  A*=(1+sa.v)*(1+(ek(l)==='h7'?.225:.15)*(crew.length-1));const ranged=rng(a.type)>0;return{A:Math.round(A),D:Math.round(D),hz,sa,sd,ranged,crew}}
@@ -417,6 +429,7 @@ function melee(a,X,hz,charge){(G.bt=G.bt||[]).push(X);
    t.mon=null;a.n=Math.max(1,Math.round(a.n*keep(a,Math.max(r.left,.5))));win(Math.max(r.left,.5));dropItem(l,lv);lootBox(l,lv>=3?.15:0);enter(a,X)}
   else{m.hp=Math.max(1,Math.round(m.hp-A*.5));if(l.human)log(`${monName(m.lv,m.min)} 사냥에 실패했어요. 몬스터 체력이 ${m.hp}로 줄었어요.`);lose(.6)}
   return}
+ if(hz.k==='tower'){const w=hz.tw,o=hz.o,r=fight(A*(a.type==='k'||a.type==='E'?2:1),e.D);if(r.win){t.tower=null;gainXp(l,20+w.lv*15);l.gold+=10*w.lv;lose(.15);if(l.human||o.human)log(`💥 ${ln(l)}이(가) ${ln(o)}의 ${w.lv}단계 타워를 부쉈어요.`,1);if(op)op.win=true}else{w.hp=Math.max(1,Math.round(w.hp-A*.5));lose(.35);if(l.human||o.human)log(`🗼 ${ln(l)}의 공격을 ${ln(o)}의 타워가 버텼어요 (남은 내구 ${w.hp}).`,o.human)}return}
  if(hz.k==='army'){const b=hz.b,o=L[b.lord],r=fight(A,e.D);
   if(r.win){const k=b.n;kill(b,true);a.n=Math.max(1,Math.round(a.n*keep(a,r.left)));win(r.left);const wk=weak(l,o);const gd=wk?0:Math.round(k*.6)+5;l.gold+=ek(l)==='h7'?Math.round(gd*1.2):gd;gainXp(l,Math.round(k*(warTime()?3:1.5)*(wk?.1:1)));if(!wk)lootBox(l,.3);else if(l.human)toast('🐣 약자 사냥이라 얻은 게 거의 없어요');if(op)op.win=true;
    if(l.human||o.human)log(`${charge?'🐎 돌격! ':''}${ln(l)}의 ${UT[a.type].n}이 ${ln(o)}의 ${UT[b.type].n} ${k}명을 쓸어버렸어요.${cw}${e.sa.who.length?` (협공 ${e.sa.who.length})`:''}`,1);
@@ -440,6 +453,7 @@ function sack(l,o,op,crew){const p=protect(o),wk=weak(l,o),wm=wk?0:1;const fl=Ma
 function shoot(a,X,hz){const l=L[a.lord];a.acted=G.tick;(G.bt=G.bt||[]).push(X);const p=a.n*UT[a.type].a*atkM(l)*(1+support(l.h,X,a).v*.5)*(a.hero&&heroUp(l)?1.3:1);
  if(hz.k==='army'){const b=hz.b;const k=Math.max(1,Math.round(p*umul(a,b.type)*ctr(a.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])/cursed(b)/guarded(b)*hpF(b.type)));b.n-=k;gainXp(l,k);if(a.type==='X'){b.curse=G.tick+3;if(L[b.lord].human)log(`🔮 ${ln(l)}의 저주사가 내 ${UT[b.type].n}에 저주를 걸었어요(3턴 공격·방어 -25%).`)}if(L[b.lord].human&&k>3)log(`${UT[a.type].ic} ${ln(l)}의 ${UT[a.type].n}이 내 ${UT[b.type].n}을 쏴서 ${k}명이 쓰러졌어요.`);if(b.n<3){kill(b,true);if(opOf(l.h,X))opOf(l.h,X).win=true;l.gold+=8}}
  else if(hz.k==='mon'){hz.m.hp=Math.max(1,Math.round(hz.m.hp-p*.5))}
+ else if(hz.k==='tower'){hz.tw.hp=Math.max(1,Math.round(hz.tw.hp-p*.3))}
  else if(hz.k==='castle'){const o=hz.o,tot=gsum(o);if(tot>0){const k=Math.min(tot,Math.max(1,Math.round(p*.1/defM(o))));UK.forEach(t=>o.g[t]=Math.max(0,o.g[t]-Math.round(k*o.g[t]/tot)))}}}
 const swappable=(n,a)=>{const b=OCC[n];return!T[n].brawl&&!T[a.tile].brawl&&!T[n].mon&&b&&!b.dead&&b!==a&&L[b.lord].h===L[a.lord].h&&(!b.ord||a.op&&b.op===a.op)&&!b.acted};
 function bfsTo(X,a){const h=L[a.lord].h;return bfs([X],n=>passable(n)||n===a.tile||OCC[n]&&L[OCC[n].lord].h===h)}
@@ -474,7 +488,7 @@ function autoShoot(a){const l=L[a.lord];let tg=null;for(const b of G.A){if(b.dea
 // ── 가문 작전: 가문원들이 서로 자리를 나눠 맡고 같은 턴에 동시에 친다 ──
 const ROLE={s:'창으로 길을 막을게',c:'옆으로 돌아서 칠게',a:'뒤에서 활로 받칠게',k:'투석기로 성벽을 부술게',I:'정면을 맡을게',K:'기사단으로 돌격할게',L:'멀리서 장궁으로 쏠게',M:'말 타고 돌며 쏠게',E:'공병으로 성문을 뚫을게',R:'다친 부대를 고칠게',B:'노포로 기병을 막을게',P:'성기사단이 앞장설게',H:'뒤에서 치료할게',D:'노래로 사기를 올릴게',X:'적에게 저주를 걸게'};
 function ring(X,r){const d=bfs([X],()=>true,r);return T.filter(t=>d[t.id]===r).map(t=>t.id)}
-function tgtName(X,l){const hz=hostile(l,X);if(!hz)return'그 칸';if(hz.k==='castle')return`${hz.o.name}의 성`;if(hz.k==='army')return`${L[hz.b.lord].name}의 ${UT[hz.b.type].n}`;if(hz.k==='mon')return`${monName(hz.m.lv,hz.m.min)}(${hz.m.lv}단계)`;return'마신'}
+function tgtName(X,l){const hz=hostile(l,X);if(!hz)return'그 칸';if(hz.k==='castle')return`${hz.o.name}의 성`;if(hz.k==='army')return`${L[hz.b.lord].name}의 ${UT[hz.b.type].n}`;if(hz.k==='mon')return`${monName(hz.m.lv,hz.m.min)}(${hz.m.lv}단계)`;if(hz.k==='tower')return`${hz.o.name}의 타워`;return'마신'}
 function pathD(a){const h=L[a.lord].h;return bfs([a.tile],n=>passable(n)||OCC[n]&&L[OCC[n].lord].h===h)}
 function slotFor(op,a,res){const d=pathD(a);const pref=rng(a.type)?[2,1]:[1,2];
  for(const r of pref){const c=ring(op.X,r).filter(n=>(passable(n)||OCC[n]===a)&&!res.has(n)&&d[n]<1e9).sort((p,q)=>d[p]-d[q]);if(c.length)return c[0]}return-1}
@@ -487,7 +501,7 @@ function makeOp(h,X,leader,opt={}){
  const cand=G.A.filter(a=>!a.dead&&!a.op&&L[a.lord].h===h&&!L[a.lord].human&&a.n>=10&&hdi(a.tile,X)<=(leader.human?15:12)&&(leader.human||!a.ord||a.ord.k==='move')&&!(G.act===2));
  const pickA=cand.sort((p,q)=>hdi(p.tile,X)-hdi(q.tile,X)).slice(0,6);
  if(!leader.human&&pickA.length<2)return null;
- if(!leader.human){const hz=hostile(leader,X);const tot=pickA.reduce((s,a)=>s+atkVal(a,hz&&hz.k==='castle'?'castle':null),0)*(1+.15*(pickA.length-1))*1.3;const e=hz.k==='castle'?castleDef(hz.o)*1.3:hz.k==='mon'?hz.m.hp:defVal(hz.b,null)*1.4;if(tot<e*1.1)return null}
+ if(!leader.human){const hz=hostile(leader,X);const tot=pickA.reduce((s,a)=>s+atkVal(a,hz&&hz.k==='castle'?'castle':null),0)*(1+.15*(pickA.length-1))*1.3;const e=hz.k==='castle'?castleDef(hz.o)*1.3:hz.k==='mon'?hz.m.hp:hz.k==='tower'?hz.tw.hp*1.2:defVal(hz.b,null)*1.4;if(tot<e*1.1)return null}
  G.ops.push(op);assign(op,pickA);
  {let md=0;pickA.forEach(a=>{if(op.slots[a.id]!=null)md=Math.max(md,Math.ceil(hdi(a.tile,op.slots[a.id])/UT[a.type].mv))});if(!opt.go)op.go=G.tick+clamp(md+3,6,14)}
  const me=L[G.me];
@@ -618,13 +632,15 @@ function tick(force){
  L.forEach(l=>{if(l.human||!l.alive)return;
   if(l.away>0){l.away--;l.off++;if(l.swords>0&&l.off>=OFFDROP&&G.act===1)dropSwords(l);return}
   l.off=0;if(Math.random()<.002)l.away=30+rnd(200);
-  if(Math.random()<.5)aiEco(l)});
+  if(Math.random()<.5)aiEco(l);
+  if(Math.random()<.08&&G.act===1){const tw=towersOf(l);if(tw.length<twMaxN(l)){const c=T.filter(t=>canTower(l,t));if(c.length&&l.gold>=60&&l.food>=200&&l.iron>=80)buildTower(l,pick(c).id)}else if(tw.length){const w=pick(tw);if(w.tower.lv<TW_MAX&&l.gold>=twCost(w.tower.lv+1).g*2&&l.food>=twCost(w.tower.lv+1).f*2)upTower(l,w.id)}}});
  for(let h=0;h<9;h++)houseAI(h);
  opTick();
  G.A.forEach(a=>{if(a.dead||L[a.lord].human||a.op||a.ord||L[a.lord].away>0||T[a.tile].brawl)return;if(Math.random()<.5)aiArmy(a)});
  const order=shuffle(G.A.filter(a=>!a.dead));order.sort((p,q)=>(rng(p.type)?0:1)-(rng(q.type)?0:1));
  order.forEach(step);
  brawlTick();
+ towerTick();
  G.A.forEach(h=>{if(h.dead||h.type!=='R')return;const hh=L[h.lord].h;for(const n of T[h.tile].nb){const b=OCC[n];if(b&&!b.dead&&L[b.lord].h===hh&&troops(L[b.lord])<troopCap(L[b.lord])+20)b.n+=Math.round(({k:4,B:4,E:4}[b.type]||2)*(ek(L[h.lord])==='h5'?1.5:1))}});
  G.A.forEach(h=>{if(!h.dead&&h.type==='P'&&troops(L[h.lord])<troopCap(L[h.lord])+20)h.n+=2});
  G.A.forEach(h=>{if(h.dead||h.type!=='H')return;const hh=L[h.lord].h;G.A.forEach(b=>{if(b!==h&&!b.dead&&L[b.lord].h===hh&&hdi(h.tile,b.tile)<=2&&troops(L[b.lord])<troopCap(L[b.lord])+20)b.n+=ek(L[h.lord])==='h5'?5:3})});
@@ -649,6 +665,7 @@ function tileSvg(t){
  if(t.kind==='mine'&&!t.ash&&!t.mon&&!OCC[t.id])s+=`<text class="emo" x="${t.x}" y="${t.y}" font-size="11">⛏️</text>`;
  if(t.kind==='capital')s+=`<image href="${IMG[H[t.h].k]}" x="${t.x-15}" y="${t.y-15}" width="30" height="30" clip-path="url(#cc)"/>`;
  if(t.kind==='castle'){const l=L[t.lord];if(l.human)s+=`<polygon points="${hexPts(t.x,t.y,SZ+1)}" fill="#ffd25e" stroke="#fff" stroke-width="3"/><circle cx="${t.x}" cy="${t.y}" r="26" fill="none" stroke="#ffd25e" stroke-width="5"><animate attributeName="r" values="24;31;24" dur="1.6s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="1;.35;1" dur="1.6s" repeatCount="indefinite"/></circle><path d="M${t.x} ${t.y-48} v18" stroke="#ffd25e" stroke-width="2"/><path d="M${t.x} ${t.y-48} h16 l-5 5 l5 5 h-16z" fill="#ffd25e"/><text class="lbl" x="${t.x}" y="${t.y-34}" style="font-size:12px;fill:#ffd25e">★ 내 성</text>`;s+=`<rect x="${t.x-14}" y="${t.y-14}" width="28" height="28" rx="6" fill="#1b1522" stroke="${l.human?'#ffd25e':H[l.h].c}" stroke-width="${l.human?3:2}"/><image href="${IMG[H[l.h].k]}" x="${t.x-11}" y="${t.y-12}" width="22" height="22" clip-path="url(#cc)"/><text class="lbl" x="${t.x}" y="${t.y+14}">🏰${gsum(l)}</text>`;if(!l.human&&l.h===me.h)s+=`<circle cx="${t.x}" cy="${t.y}" r="18" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 2"/><text class="lbl" x="${t.x}" y="${t.y-20}" style="font-size:10px">🤝 ${l.name}</text>`;if(l.swords>0)s+=`<circle cx="${t.x}" cy="${t.y}" r="21" fill="none" stroke="#ffd25e" stroke-width="2" opacity=".8"/><text class="lbl" x="${t.x}" y="${t.y-19}" style="font-size:11px;fill:#ffd25e">🗡️${l.swords}</text>`;if(l.shield>0)s+=`<circle cx="${t.x}" cy="${t.y}" r="18" fill="none" stroke="#8fd3ff" stroke-width="1.5" stroke-dasharray="3 2"/>`}
+ if(t.tower){const w=t.tower,c=H[L[w.lord].h].c,mine=w.lord===me.id;s+=towerSvg(t.x,t.y,c,w.lv,mine);if(w.hp<twHp(w.lv))s+=`<rect x="${t.x-10}" y="${t.y+15}" width="20" height="3" fill="#0008"/><rect x="${t.x-10}" y="${t.y+15}" width="${20*w.hp/twHp(w.lv)}" height="3" fill="#5fd16b"/>`}
  if(t.mon&&!t.ash){const bk=t.brawl?armiesAt(t.id).length:0,ps=bk?PSLOT(bk+1,bk):[0,0],mx=t.x+ps[0],my=t.y+ps[1];s+=bk?`<text class="emo" x="${mx}" y="${my-2}" font-size="10">${monEmo(t.mon.lv,t.mon.min)}</text><text class="lbl" x="${mx}" y="${my+8}" style="font-size:7px">${t.mon.lv}단계</text>`:`<text class="emo" x="${t.x}" y="${t.y-3}">${monEmo(t.mon.lv,t.mon.min)}</text><text class="lbl" x="${t.x}" y="${t.y+11}">${t.mon.lv}</text>`;if(t.mon.hp<t.mon.max)s+=`<rect x="${t.x-10}" y="${t.y+16}" width="20" height="3" fill="#000"/><rect x="${t.x-10}" y="${t.y+16}" width="${20*t.mon.hp/t.mon.max}" height="3" fill="#e14"/>`}
  if(t.hid&&G.hint&&G.hint.has(t.id))s+=`<text class="emo" x="${t.x+11}" y="${t.y-11}" font-size="11">✨</text>`;
  if(t.sword)s+=`<text class="emo" x="${t.x+9}" y="${t.y-9}" font-size="12">🗡️</text>`;
@@ -659,7 +676,8 @@ function tileSvg(t){
 const PSLOT=(n,i)=>([[[0,0]],[[-9,0],[9,0]],[[-9,-5],[9,-5],[0,8]],[[-9,-6],[9,-6],[-9,7],[9,7]],[[-10,-7],[10,-7],[-10,7],[10,7],[0,0]],[[-11,-7],[0,-8],[11,-7],[-11,7],[0,8],[11,7]]][Math.min(n,6)-1]||[[0,0]])[i]||[0,0];
 const PSH={I:'p',s:'p',c:'n',K:'n',M:'n',a:'b',L:'b',B:'b',X:'b',H:'b',D:'b',k:'r',E:'r',R:'r',P:'q'};
 const PCP={p:'M-5 3 L-3 -4 L3 -4 L5 3 Z M0 -13 a5 5 0 1 0 .01 0 Z',n:'M-6 3 L-5 -3 Q-7 -9 -2 -14 L-.5 -18 L1.5 -14 Q7 -12 7.5 -6 Q7.5 -4 5.5 -4 L2 -6 L5 3 Z',b:'M-5 3 L-3 -5 L3 -5 L5 3 Z M0 -17 Q5 -12 3.6 -6 L-3.6 -6 Q-5 -12 0 -17 Z M0 -21 a1.8 1.8 0 1 0 .01 0 Z',r:'M-6 3 L-5 -8 L5 -8 L6 3 Z M-7 -8 L-7 -15 L-4.5 -15 L-4.5 -12 L-1.3 -12 L-1.3 -15 L1.3 -15 L1.3 -12 L4.5 -12 L4.5 -15 L7 -15 L7 -8 Z',q:'M-5 3 L-3 -6 L3 -6 L5 3 Z M-6 -6 L-7.5 -15 L-3.5 -10.5 L0 -17 L3.5 -10.5 L7.5 -15 L6 -6 Z'};
-function pieceSvg(x,y,sh,c,st,sw,sc=1){const g=`translate(${x} ${y+2*sc}) scale(${sc})`;return`<ellipse cx="${x}" cy="${y+12*sc}" rx="${11*sc}" ry="${3.2*sc}" fill="#0007"/><g transform="${g}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"><rect x="-10" y="5" width="20" height="5" rx="2" fill="${mix(c,'#000000',.45)}"/><rect x="-7.5" y="2.5" width="15" height="3.5" rx="1.5" fill="${mix(c,'#000000',.25)}"/><path d="${PCP[sh]}" fill="${c}"/></g>`}
+function pieceSvg(x,y,sh,c,st,sw,sc=1){const g=`translate(${x} ${y+2*sc}) scale(${sc})`;return`<ellipse cx="${x}" cy="${y+12*sc}" rx="${11*sc}" ry="${3.2*sc}" fill="#0007"/><g transform="${g}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"><ellipse cx="0" cy="9" rx="10" ry="3" fill="${mix(c,'#000000',.55)}"/><rect x="-10" y="5" width="20" height="4" fill="${mix(c,'#000000',.4)}" stroke="none"/><ellipse cx="0" cy="5" rx="10" ry="3" fill="${mix(c,'#000000',.2)}"/><rect x="-10" y="5" width="20" height="4" fill="url(#pshade)" stroke="none"/><path d="${PCP[sh]}" fill="${c}"/><path d="${PCP[sh]}" fill="url(#pshade)" stroke="none"/><ellipse cx="-2.2" cy="${sh==='r'?-11:sh==='n'?-11:-13}" rx="2.2" ry="1.6" fill="url(#pspec)" stroke="none"/></g>`}
+function towerSvg(x,y,c,lv,mine){const d=mix(c,'#000000',.45),lt=mix(c,'#ffffff',.35);return`<g transform="translate(${x} ${y+3})" aria-hidden="true"><ellipse cx="0" cy="10" rx="10" ry="3" fill="#0007"/><path d="M-7 9 L-5.5 -9 L5.5 -9 L7 9 Z" fill="${c}" stroke="${mine?'#ffd25e':'#111'}" stroke-width="${mine?1.6:.8}"/><path d="M0 9 L0 -9 L5.5 -9 L7 9 Z" fill="${d}" opacity=".55"/><path d="M-8 -9 L-8 -15 L-5 -15 L-5 -12 L-1.5 -12 L-1.5 -15 L1.5 -15 L1.5 -12 L5 -12 L5 -15 L8 -15 L8 -9 Z" fill="${lt}" stroke="${mine?'#ffd25e':'#111'}" stroke-width="${mine?1.4:.8}"/><rect x="-1.6" y="-5" width="3.2" height="5" rx="1.5" fill="#1a1424"/><text class="lbl" x="0" y="6" style="font-size:7px;fill:#fff">${lv}</text></g>`}
 function piecesSvg(){const me=L[G.me];let s='',ln2='';
  const stk={};G.A.forEach(a=>{if(!a.dead)(stk[a.tile]=stk[a.tile]||[]).push(a)});
  Object.entries(stk).forEach(([X,as])=>{const t=T[X];if(as.length>1||t.brawl&&t.mon){const hs=new Set(as.map(a=>L[a.lord].h));if(hs.size>1||t.mon)s+=`<polygon points="${hexPts(t.x,t.y,SZ-2)}" fill="none" stroke="#ff4d3d" stroke-width="2.5" stroke-dasharray="4 3"><animate attributeName="stroke-dashoffset" values="0;14" dur="1s" repeatCount="indefinite"/></polygon><text class="lbl" x="${t.x}" y="${t.y-SZ+3}" style="font-size:8px;fill:#ff8a7a">⚔️난전</text>`}});
@@ -677,7 +695,7 @@ function render(){
  const me=L[G.me];
  G.hint=new Set();{const d=bfs(T.filter(t=>t.lord===me.id).map(t=>t.id));T.forEach(t=>{if(t.hid&&d[t.id]<=3)G.hint.add(t.id)})}
  const svg=$('#map');const w=COLS*W+W/2+8,h=ROWS*1.5*SZ+SZ/2+8;const z=G.zoom||1;svg.setAttribute('width',Math.round(w*z));svg.setAttribute('height',Math.round(h*z));$('#zl').textContent=Math.round(z*100)+'%';svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
- svg.innerHTML=`<defs><clipPath id="cc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`+T.map(tileSvg).join('')+`<g pointer-events="none">${piecesSvg()}</g>`;
+ svg.innerHTML=`<defs><linearGradient id="pshade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity=".12"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient><radialGradient id="pspec" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="cc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`+T.map(tileSvg).join('')+`<g pointer-events="none">${piecesSvg()}</g>`;
  const ph=G.tick%DAY,war=warTime();
  $('#top').innerHTML=`<div class="me">${me.hero?`<span style="font-size:30px;line-height:1">${me.hero.face}</span>`:''}<img src="${IMG[H[me.h].k]}" alt=""><div><div><b>${me.name}</b> <span class="hbadge" style="background:${H[me.h].c}">내 가문 · ${H[me.h].n}</span> <span class="mut" style="font-size:12px" title="${EMB[H[me.h].k][2]}">${H[me.h].e} ${EMB[H[me.h].k][1]}</span> · <span class="lv">성 Lv ${me.lv}</span></div><div class="xp" title="경험치"><i style="width:${me.lv>=20?100:Math.round(me.xp/needXp(me.lv)*100)}%"></i></div></div></div>
  <div class="res"><span>⚔️ 병사 <b>${troops(me)}</b>/${troopCap(me)}</span><span title="식량: 병사 뽑기·건물에 써요">🌾 식량 <b>${me.food}</b></span><span title="철: 병사 뽑기·건물에 써요">⛓️ 철 <b>${me.iron}</b></span><span class="gold" title="골드: 상자·강화·기사단">💰 골드 <b>${me.gold}</b></span>${me.loot?`<span title="전리품 상자">📦 전리품 상자 <b>${me.loot}</b></span>`:''}<span>🗺️ 땅 <b>${tilesOf(me).length}</b>/${tileCap(me)}</span>${me.shield>0?`<span>🛡️ 보호막 ${me.shield}</span>`:''}${me.swords?`<span>🗡️ 검 ${me.swords}자루</span>`:''}</div>
@@ -704,6 +722,7 @@ function renderSel(){
  if(G.demon&&G.demon.tile===t.id){title='🔥 마신';desc=`체력 ${G.demon.hp}`}
  else if(armiesAt(t.id).length>1||t.brawl&&ar){const as=armiesAt(t.id);title=`⚔️ ${t.mon?'난전 · '+monName(t.mon.lv,t.mon.min)+' '+t.mon.lv+'단계 (체력 '+t.mon.hp+')':as.length>1&&new Set(as.map(a=>L[a.lord].h)).size>1?'난전':'함께 있는 부대'}`;desc=as.map(a=>`<span style="color:${H[L[a.lord].h].c}">■</span> ${L[a.lord].name}의 ${UT[a.type].ic}${UT[a.type].n} ${a.n}명`).join('<br>')+'<br><span class="mut">한 칸에 최대 5부대. 매 턴 서로(와 몬스터) 싸워요. 몬스터는 가장 큰 피해를 준 영주가 잡은 걸로 쳐요.</span>'}
  else if(ar){const l=L[ar.lord];title=`${UT[ar.type].ic} ${l.name}의 ${UT[ar.type].n} ${ar.n}명${ar.hero?' 👑':''}`;desc=`${H[l.h].n} 가문 · ${UT[ar.type].tip}`}
+ else if(t.tower){const w=t.tower,l=L[w.lord];title=`🗼 ${l.name}의 방어 타워 ${w.lv}단계`;desc=`${H[l.h].n} 가문 · 내구 ${w.hp}/${twHp(w.lv)} · 매 턴 ${twRng(w.lv)}칸 안 적 부대 하나를 쏴요 (약 ${2+w.lv*3}명). 성 방어 +${w.lv*4}%. 투석기·공병은 타워 칠 때 2배.`}
  else if(t.ash){title='잿더미';desc='마신이 영원히 불태운 땅이에요.'}
  else if(t.kind==='capital'){title=`${H[t.h].n} 본성`;desc='가문의 본거지예요. 공격할 수 없어요.'}
  else if(t.kind==='castle'){const l=L[t.lord];title=`${l.name}의 성 (Lv ${l.lv})`;desc=`${H[l.h].n} 가문 · 수비병 ${UK.filter(k=>l.g[k]).map(k=>UT[k].ic+l.g[k]).join(' ')||'없음'} · 성 방어력 ${castleDef(l)}${l.shield>0&&!l.swords?' · 🛡️ 보호막':''}${l.swords?` · 🗡️ 검 ${l.swords}자루`:''}`}
@@ -715,11 +734,14 @@ function renderSel(){
  if(sa&&hz){const e=estimate(sa,t.id);btn+=`<div class="row" style="align-items:center"><button class="pri" id="go">${rng(sa.type)&&hz.k!=='demon'?'🏹 활 쏘러 가기':'⚔️ 이 말로 치기'}</button><div>${oddsHtml(e)}</div></div>`}
  if(hz&&hz.k!=='demon'&&G.act===1&&(hz.k!=='mon'||t.mon.lv>=4)){const op=opOf(me.h,t.id);btn+=op?`<div class="row"><button id="jn">🚩 이 작전에 내 부대 보내기</button><span class="mut">${Math.max(0,op.go-G.tick)}턴 뒤 동시 공격</span></div>`:`<div class="row"><button id="mk">🚩 가문 작전 걸기</button><span class="mut">가문원들이 자리를 나눠 맡고 8턴 뒤 동시에 쳐요</span></div>`}
  if(!sa&&!hz&&t.lord!==me.id&&!t.ash&&t.kind!=='capital'&&t.kind!=='castle')btn+='<p class="mut">내 부대를 먼저 누르고 이 칸을 누르면 그리로 가요.</p>';
+ if(t.tower&&t.tower.lord===me.id){const w=t.tower;if(w.lv<TW_MAX){const c=twCost(w.lv+1);btn+=`<div class="row"><button class="pri" id="twu">⬆ ${w.lv+1}단계로 올리기 · 🌾식량 ${c.f} ⛓️철 ${c.i} 💰골드 ${c.g}</button></div>`}else btn+='<p class="mut">최고 단계 타워예요.</p>'}
+ if(!sa&&canTower(me,t)){const c=twCost(1);btn+=`<div class="row" style="align-items:center"><button id="twb">🗼 방어 타워 짓기 · 🌾식량 ${c.f} ⛓️철 ${c.i} 💰골드 ${c.g}</button><span class="mut">타워 ${towersOf(me).length}/${twMaxN(me)}</span></div>`}
  if(t.kind==='castle'&&t.lord===me.id)btn+='<div class="row"><button class="pri" id="cdet">🏰 성 자세히 보기</button></div><p class="mut">내 성이에요. 아래 <b>내 부대</b>에서 출진하고, <b>성과 병력 생산</b>에서 계속 병사를 뽑아요.</p>';
  el.innerHTML=`${head}<h3>${title}</h3><p class="mut">${desc}</p>${btn}`;bindSel();
  const b=$('#go');if(b)b.onclick=()=>{sa.op=null;sa.ord={k:'atk',to:t.id,army:ar&&ar.lord!==me.id?ar.id:null,demon:hz.k==='demon'};render()};
  const mk=$('#mk');if(mk)mk.onclick=()=>{const op=makeOp(me.h,t.id,me);if(op){const e=joinOp(op,me);if(e)toast(e);const n=Object.keys(op.slots).length;if(n<2)chat(L.find(l=>l.h===me.h&&!l.human),'지금은 근처에 갈 부대가 없어… 미안.')}render()};
  const cd=$('#cdet');if(cd)cd.onclick=showCastle;
+ const twb=$('#twb');if(twb)twb.onclick=()=>{const e=buildTower(me,t.id);if(e)toast(e);render()};const twu=$('#twu');if(twu)twu.onclick=()=>{const e=upTower(me,t.id);if(e)toast(e);render()};
  const jn=$('#jn');if(jn)jn.onclick=()=>{const e=joinOp(opOf(me.h,t.id),me);if(e)toast(e);render()};
 }
 function bindSel(){const u=$('#unsel');if(u)u.onclick=()=>{G.selA=null;render()}}
@@ -830,7 +852,7 @@ function setZoom(nz,cx,cy){const b=$('#mapbox'),svg=$('#map');const oz=G.zoom||1
   말 오른쪽 위 작은 그림 = 병종 · 말 아래 숫자 = 병사 수 · 👑 주인공 탐 · 🚩 가문 작전 중<br>
   <b>몬스터</b> (숫자=단계): 🐺 늑대 무리 · 🏴 산적 떼 · 🐻 동굴 곰 · 💀 망령 기사단 · 🐉 고룡<br>
   ⛏️ 광산(철) · ✨ 근처에 숨겨진 검 · 💥 이번 턴 싸움 · <span style="color:#ff8a7a">⚔️난전</span> 한 칸에서 여럿이 싸우는 중<br>
-  ★ 내 성 · 🤝 우리 가문원 성 · 성 아래 숫자 = 수비병 · 점선 육각형 = 작전 때 내가 설 자리`;lg.hidden=false};
+  🗼 방어 타워(숫자=단계) · ★ 내 성 · 🤝 우리 가문원 성 · 성 아래 숫자 = 수비병 · 점선 육각형 = 작전 때 내가 설 자리`;lg.hidden=false};
  b.addEventListener('wheel',e=>{e.preventDefault();const r=b.getBoundingClientRect();setZoom((G.zoom||1)*Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top)},{passive:false});
  // 마우스로 끌어서 이동 (조금 움직이면 클릭으로 안 침)
  let d=null;b.addEventListener('mousedown',e=>{if(e.button!==0)return;d={x:e.clientX,y:e.clientY,l:b.scrollLeft,t:b.scrollTop,m:false}});
@@ -896,6 +918,7 @@ const HELP=`<h2>사용설명</h2>
 <p>사냥·전투·약탈·작전 성공으로 골드를 벌어요. <b>황금 상자</b>(100골드)로 장비 뽑기, 이기면 나오는 <b>전리품 상자</b>로 골드, <b>강화</b>로 장비 키우기. 모두 게임 안 골드로만.</p>
 <h3>🛡️ 문장 버프</h3><ul>${H.map(x=>`<li><b style="color:${x.c}">${x.n}</b> · ${x.e} (${EMB[x.k][1]}): ${EMB[x.k][2]}</li>`).join('')}</ul>
 <p>⚠️ 한 번 고른 문장은 바꿀 수 없어요. 성이 무너져도 같은 문장으로만 다시 세울 수 있고, 다른 문장으로 가려면 새 영주로 처음부터(레벨·장비·골드 초기화) 키워야 해요.</p>
+<h3>🗼 방어 타워</h3><p>내 성 2칸 안의 비어 있는 내 땅을 누르면 <b>타워 짓기</b>가 떠요 (식량 80·철 40·골드 30). 타워는 매 턴 가까운 적 부대 하나를 쏘고, 단계마다 성 방어 +4%예요. 타워를 누르면 5단계까지 올릴 수 있어요 (단계마다 비용 ×단계). 3단계부터 내구가 크고, 4단계부터 3칸까지 쏴요. 개수는 성 레벨 5마다 +1 (최대 4개). 적은 타워를 쳐서 부술 수 있고, 투석기·공병은 2배로 쳐요. 부서지지 않으면 매 턴 조금씩 고쳐져요.</p>
 <h3>⚔️ 한 칸에 여러 부대 · 난전</h3><p>몬스터를 치면 그 칸에 <b>들어가서</b> 몇 턴 동안 싸워요. 그 사이 다른 가문 부대가 들어오면 <b>난전</b>이 돼요: 모든 세력(각 가문과 몬스터)이 자기 힘을 다른 세력들에게 나눠서 때려요. 같은 가문 부대는 같은 편이에요. 몬스터는 <b>가장 큰 피해를 준 영주</b>가 잡은 걸로 치고(우리 가문원은 절반 보상), 마지막에 한 가문만 남으면 그 칸을 차지해요. 한 칸에 최대 5부대, 싸우는 중에도 물러날 수 있어요.</p>
 <h3>🌍 세계</h3><p><b>🌱 수련 세계</b>: 검과 마신이 없고 성은 10레벨까지만 올라요. 성 레벨 5부터 위쪽 <b>⚔️ 메인 세계로</b> 버튼으로 넘어갈 수 있어요. <b>⚔️ 메인 세계</b>: 검 9자루는 여기서만 나와요. 한 번 넘어가면 다시 돌아올 수 없어요.</p>
 <h3>🐣 약자 사냥</h3><p>내 성보다 3레벨 이상 낮고 60%도 안 되는 영주를 치면 이겨도 약탈·골드·전리품 상자가 없고 경험치도 10%만 받아요. 비슷하거나 강한 상대를 쳐야 이득이에요.</p>
@@ -1038,7 +1061,7 @@ function renderRes(){const el=$('#res');const r=G.turnRes;if(!r||!r.open||G.tut!
 function rebuild(o,h,move){
  if(move&&o.alive){const old=T[o.castle];if(old&&old.kind==='castle'&&old.lord===o.id){old.kind='plain';old.lord=-1}}
  T.forEach(t=>{if(t.lord===o.id&&t.kind!=='castle')t.lord=-1});
- armiesOf(o).forEach(a=>kill(a));
+ armiesOf(o).forEach(a=>kill(a));T.forEach(t=>{if(t.tower&&t.tower.lord===o.id)t.tower=null});
  const ok=t=>t.kind==='plain'&&t.lord<0&&!t.ash&&!OCC[t.id]&&!t.mon&&!t.hid&&!t.sword&&L.every(x=>!x.alive||x===o||hd(t,T[x.castle])>=3);
  let pool=T.filter(t=>ok(t)&&t.region===h);if(!pool.length)pool=T.filter(ok);if(!pool.length)return false;
  const t=pick(pool);o.h=h;o.castle=t.id;t.kind='castle';t.lord=o.id;o.alive=true;
