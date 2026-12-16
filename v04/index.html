@@ -179,21 +179,32 @@ const UT={
  K:{n:'기사단',ic:'🏇',a:1.6,d:1.4,mv:2,f:3,i:2,tip:'기사 전용. 한 번에 2칸, 돌격 +20%. 공격·방어 모두 강한 중기병(기병처럼 궁병에 강하고 창병에 약함).'},
  L:{n:'장궁병',ic:'🎯',a:1.2,d:.75,mv:1,f:2,i:1,rg:3,tip:'궁사 전용. 3칸 밖에서 쏨(반격 없음). 창병에 강함.'},
  E:{n:'공병',ic:'🛠️',a:.8,d:1.2,mv:1,f:2,i:1,tip:'건축가 전용. 성을 칠 때 힘 4배, 수비도 단단함.'},
- H:{n:'치유사',ic:'🕯️',a:.4,d:.8,mv:1,f:2,i:0,tip:'보조사 전용. 매 턴 옆에 붙은 우리 가문 부대마다 병사 3명씩 회복. 싸움은 약함.'}
+ H:{n:'치유사',ic:'🕯️',a:.4,d:.8,mv:1,f:2,i:0,tip:'보조사 전용. 매 턴 옆에 붙은 우리 가문 부대마다 병사 3명씩 회복. 싸움은 약함.'},
+ I:{n:'보병',ic:'⚔️',a:1.1,d:1.1,mv:1,f:1,i:0,tip:'칼과 방패를 든 기본 병사. 싸고 튼튼함. 상성 없이 누구와도 고르게 싸움.'},
+ M:{n:'기마궁수',ic:'🐴',a:1,d:.7,mv:2,f:2,i:1,rg:2,tip:'궁사 전용. 말 타고 한 번에 2칸 + 2칸 밖에서 사격(반격 없음). 치고 빠지기. 창병에 강함.'},
+ R:{n:'수리병',ic:'🔧',a:.5,d:.9,mv:1,f:1,i:1,tip:'건축가 전용. 매 턴 옆 우리 가문 부대 +2명, 공성 무기(투석기·노포·공병)는 +4명 수리.'},
+ B:{n:'노포',ic:'⚙️',a:1.3,d:.6,mv:1,f:2,i:2,rg:3,tip:'건축가 전용. 거대한 쇠뇌로 3칸 밖에서 쏨. 기병·기사단·기마궁수에게 1.5배. 붙으면 약함.'},
+ P:{n:'성기사단',ic:'✝️',a:1.3,d:1.6,mv:1,f:3,i:2,tip:'보조사 전용. 가장 단단한 수호 기사. 매 턴 스스로 2명 회복.'},
+ D:{n:'음악단',ic:'🎻',a:.3,d:.6,mv:1,f:2,i:0,tip:'보조사 전용(바드). 옆에 붙은 우리 가문 부대 공격 +20%. 혼자 싸우면 아주 약함.'},
+ X:{n:'저주사',ic:'🔮',a:.6,d:.6,mv:1,f:2,i:1,rg:2,tip:'보조사 전용. 2칸 밖에서 저주를 걸어 맞은 적 부대의 공격·방어를 3턴 동안 -25%.'}
 };
 UT.a.rg=2;
-const UK=['s','c','a','k','K','L','E','H'];
-const CLSU={knight:['s','c','K'],archer:['s','a','c','L'],builder:['s','a','k','E'],healer:['s','a','c','H']};
-const BT={K:'c',L:'a'};
+const UK=['I','s','c','a','k','K','L','M','E','R','B','P','H','D','X'];
+const CLSU={knight:['I','s','c','K'],archer:['I','a','M','L'],builder:['E','k','R','B'],healer:['P','H','D','X']};
+const BT={K:'c',L:'a',M:'a'};
 const BEATS={s:'c',c:'a',a:'s'};
 const ctr=(x,y)=>{x=BT[x]||x;y=BT[y]||y;return!y||!BEATS[x]&&!BEATS[y]?1:BEATS[x]===y?1.4:BEATS[y]===x?.75:1};
 const rng=t=>UT[t].rg||0;
 const units=l=>CLSU[l.cls]||CLSU.knight;
+const CAV={c:1,K:1,M:1};
+const bardNear=a=>{const h=L[a.lord].h;return T[a.tile].nb.some(n=>{const b=OCC[n];return b&&!b.dead&&b!==a&&b.type==='D'&&L[b.lord].h===h})};
+const cursed=a=>a.curse&&a.curse>G.tick?.75:1;
+const umul=(a,vs)=>(a.type==='B'&&CAV[vs]?1.5:1)*(bardNear(a)?1.2:1)*cursed(a);
 
 // ── 장비 ──
 const SLOTS=[['head','머리','🪖'],['chest','가슴','🦺'],['arms','팔','🧤'],['legs','다리','👖'],['weapon','무기','🗡️'],['shield','방패','🛡️'],['neck','목걸이','📿'],['ear','귀걸이','💎'],['ring','반지','💍']];
 const RAR=[['일반','#8a8f98'],['희귀','#3b8fe8'],['영웅','#a259f0'],['전설','#ff9a1f']];
-const CLS={knight:['기사','병사 방어 +15% · 병사: 창병·기병·🏇기사단','🛡️'],archer:['궁사','병사 공격 +15% · 병사: 창병·궁병·기병·🎯장궁병','🏹'],builder:['건축가','건물 -25%, 식량 +3 · 병사: 창병·궁병·투석기·🛠️공병','🔨'],healer:['보조사','잃은 병사 30% 회복, 생산 +2 · 병사: 창병·궁병·기병·🕯️치유사','💚']};
+const CLS={knight:['기사','병사 방어 +15% · 병사: 보병·창병·기병·🏇기사단','🛡️'],archer:['궁사','병사 공격 +15% · 병사: 보병·궁병·🐴기마궁수·🎯장궁병','🏹'],builder:['건축가','건물 -25%, 식량 +3 · 병사: 🛠️공병·투석기·🔧수리병·⚙️노포','🔨'],healer:['보조사','잃은 병사 30% 회복, 생산 +2 · 병사: ✝️성기사단·🕯️치유사·🎻음악단·🔮저주사','💚']};
 const FACES=['🧔','👩','🧑','👴','🧝','🧙','🥷','🧛'];
 const STATN={atk:'공격',def:'방어',hp:'체력',cap:'병사',xp:'경험치',loot:'전리품'};
 const SLOTSTAT={head:['def','hp'],chest:['hp','def'],arms:['atk','def'],legs:['hp','def'],weapon:['atk','atk'],shield:['def','hp'],neck:['xp','loot'],ear:['atk','xp'],ring:['atk','hp']};
@@ -255,7 +266,7 @@ function nameGen(){return SYL[rnd(SYL.length)]+SYL[rnd(SYL.length)]}
 function newLord(h,name,human){
  const free=T.filter(t=>t.region===h&&t.kind==='plain'&&t.lord<0&&t.dcap>=2&&t.dcap<=6&&L.every(o=>hd(t,T[o.castle])>=3));
  const t=free.length?pick(free):pick(T.filter(t=>t.kind==='plain'&&t.lord<0));
- const lord={id:L.length,name,h,human,castle:t.id,lv:1,xp:0,food:200,iron:30,gold:human?250:0,g:{s:30,c:0,a:0,k:0,K:0,L:0,E:0,H:0},prod:'s',cls:pick(Object.keys(CLSU)),auto:true,b:{farm:0,barracks:0,smith:0,wall:0,store:0},shield:40,swords:0,dmg:0,alive:true,away:0,off:0,loot:0,pity:0,fails:0,mood:pick(['용맹','신중','탐욕','충직'])};
+ const lord={id:L.length,name,h,human,castle:t.id,lv:1,xp:0,food:200,iron:30,gold:human?250:0,g:Object.fromEntries(UK.map(k=>[k,0])),prod:'s',cls:pick(Object.keys(CLSU)),auto:true,b:{farm:0,barracks:0,smith:0,wall:0,store:0},shield:40,swords:0,dmg:0,alive:true,away:0,off:0,loot:0,pity:0,fails:0,mood:pick(['용맹','신중','탐욕','충직'])};
  L.push(lord);t.kind='castle';t.lord=lord.id;t.mon=null;
  let k=0;for(const n of shuffle(t.nb.slice())){const m=T[n];if(k<3&&m.lord<0&&m.kind==='plain'){m.lord=lord.id;m.mon=null;k++}}
  return lord;
@@ -268,7 +279,7 @@ function newGame(h,name,hero){
  T.forEach(t=>{if(t.lord<0&&t.kind!=='capital'&&Math.random()<.2)spawnMon(t)});
  const me=L[0];bfs([me.castle]).forEach((d,i)=>{const t=T[i];if((d===2||d===3)&&t.lord<0&&t.kind!=='capital'&&Math.random()<.5){t.mon={lv:1+rnd(2),min:false};t.mon.hp=t.mon.max=monPow(t.mon.lv)}});
  hideSwords();
- L.forEach(l=>{const u=units(l);u.slice(1).forEach((k,i)=>l.g[k]+=i===u.length-2?5:12);if(!l.human){spawnArmy(l,'s',20);spawnArmy(l,u[1],10)}});
+ L.forEach(l=>{const u=units(l);l.g[u[0]]+=30;l.prod=u[0];u.slice(1).forEach((k,i)=>l.g[k]+=i===u.length-2?5:12);if(!l.human){spawnArmy(l,u[0],20);spawnArmy(l,u[1],10)}});
  log(`${hn(h)}의 영주 <b>${me.name}</b>, 성 하나와 병사로 시작했어요. 성에서 <b>출진</b>해 부대(말)를 움직여 보세요.`,1);
  chat(L.find(l=>l.h===h&&!l.human),`어서 와, ${me.name}. 우리 가문은 서로 수를 맞춰 움직여. 작전이 뜨면 빈 자리를 채워 줘.`);
  G.sel=me.castle;
@@ -326,8 +337,8 @@ function loss(a,frac){const l=L[a.lord];const lost=Math.round(a.n*frac);a.n-=los
  if(a.hero&&l.hero){l.hero.hp-=Math.round(hSt(l,'hp')*.25);if(l.hero.hp<=0){a.hero=false;l.hero.hp=0;l.hero.inj=20;log(`🤕 ${l.name}의 주인공이 크게 다쳤어요.`,l.human);if(l.human)toast('🤕 주인공이 부상당했어요!')}}
  if(a.n<3)kill(a,true)}
 function merge(a){const l=L[a.lord];l.g[a.type]+=a.n;a.dead=true;OCC[a.tile]=null}
-function atkVal(a,vs){const l=L[a.lord];let v=a.n*UT[a.type].a*atkM(l)*ctr(a.type,vs);if(vs==='castle')v*=a.type==='k'?3:a.type==='E'?4:1;if(a.hero&&heroUp(l))v+=hSt(l,'atk')*4;if(a.op){const op=G.ops.find(o=>o.id===a.op);if(op&&op.rev)v*=1.25}return v}
-function defVal(b,vs){const o=L[b.lord];let v=b.n*UT[b.type].d*defM(o)*ctr(b.type,vs);if(T[b.tile].lord===b.lord)v*=1.1;if(b.hero&&heroUp(o))v+=hSt(o,'def')*4;return v}
+function atkVal(a,vs){const l=L[a.lord];let v=a.n*UT[a.type].a*atkM(l)*ctr(a.type,vs)*umul(a,vs);if(vs==='castle')v*=a.type==='k'?3:a.type==='E'?4:1;if(a.hero&&heroUp(l))v+=hSt(l,'atk')*4;if(a.op){const op=G.ops.find(o=>o.id===a.op);if(op&&op.rev)v*=1.25}return v}
+function defVal(b,vs){const o=L[b.lord];let v=b.n*UT[b.type].d*defM(o)*ctr(b.type,vs)*cursed(b);if(T[b.tile].lord===b.lord)v*=1.1;if(b.hero&&heroUp(o))v+=hSt(o,'def')*4;return v}
 // 협공·지원: 목표 칸 둘레에 우리 가문 말이 몇이나 붙어 있나
 function support(h,X,excl){const ex=Array.isArray(excl)?excl:[excl];const lead=ex[0];let v=0;const who=[];for(const n of T[X].nb){const b=OCC[n];if(b&&!b.dead&&!ex.includes(b)&&L[b.lord].h===h){const other=!lead||b.lord!==lead.lord;v+=other?.25:.15;who.push(b)}}return{v:Math.min(1.2,v),who}}
 // 같은 칸을 같은 턴에 치는 우리 가문 말들은 한 번에 함께 싸움 (동시 공격)
@@ -385,7 +396,7 @@ function sack(l,o,op,crew){const p=protect(o);const fl=Math.round(Math.max(0,o.f
  if(l.human)toast('🔥 성을 무너뜨렸어요! 📦 전리품 상자 +1');
  if(sw)checkNine(l.h)}
 function shoot(a,X,hz){const l=L[a.lord];a.acted=G.tick;(G.bt=G.bt||[]).push(X);const p=a.n*UT[a.type].a*atkM(l)*(1+support(l.h,X,a).v*.5)*(a.hero&&heroUp(l)?1.3:1);
- if(hz.k==='army'){const b=hz.b;const k=Math.max(1,Math.round(p*ctr(a.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])));b.n-=k;gainXp(l,k);if(L[b.lord].human&&k>3)log(`🏹 ${ln(l)}의 궁병이 내 ${UT[b.type].n}을 쏴서 ${k}명이 쓰러졌어요.`);if(b.n<3){kill(b,true);if(opOf(l.h,X))opOf(l.h,X).win=true;l.gold+=8}}
+ if(hz.k==='army'){const b=hz.b;const k=Math.max(1,Math.round(p*umul(a,b.type)*ctr(a.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])/cursed(b)));b.n-=k;gainXp(l,k);if(a.type==='X'){b.curse=G.tick+3;if(L[b.lord].human)log(`🔮 ${ln(l)}의 저주사가 내 ${UT[b.type].n}에 저주를 걸었어요(3턴 공격·방어 -25%).`)}if(L[b.lord].human&&k>3)log(`${UT[a.type].ic} ${ln(l)}의 ${UT[a.type].n}이 내 ${UT[b.type].n}을 쏴서 ${k}명이 쓰러졌어요.`);if(b.n<3){kill(b,true);if(opOf(l.h,X))opOf(l.h,X).win=true;l.gold+=8}}
  else if(hz.k==='mon'){hz.m.hp=Math.max(1,Math.round(hz.m.hp-p*.5))}
  else if(hz.k==='castle'){const o=hz.o,tot=gsum(o);if(tot>0){const k=Math.min(tot,Math.max(1,Math.round(p*.1/defM(o))));UK.forEach(t=>o.g[t]=Math.max(0,o.g[t]-Math.round(k*o.g[t]/tot)))}}}
 const swappable=(n,a)=>{const b=OCC[n];return b&&!b.dead&&b!==a&&L[b.lord].h===L[a.lord].h&&(!b.ord||a.op&&b.op===a.op)&&!b.acted};
@@ -419,7 +430,7 @@ function step(a){
 function autoShoot(a){const l=L[a.lord];let tg=null;for(const b of G.A){if(b.dead||L[b.lord].h===l.h)continue;if(hdi(a.tile,b.tile)<=rng(a.type)&&(!tg||b.n<tg.n))tg=b}if(tg)shoot(a,tg.tile,{k:'army',b:tg})}
 
 // ── 가문 작전: 가문원들이 서로 자리를 나눠 맡고 같은 턴에 동시에 친다 ──
-const ROLE={s:'정면을 막을게',c:'옆으로 돌아서 칠게',a:'뒤에서 활로 받칠게',k:'투석기로 성벽을 부술게'};
+const ROLE={s:'창으로 길을 막을게',c:'옆으로 돌아서 칠게',a:'뒤에서 활로 받칠게',k:'투석기로 성벽을 부술게',I:'정면을 맡을게',K:'기사단으로 돌격할게',L:'멀리서 장궁으로 쏠게',M:'말 타고 돌며 쏠게',E:'공병으로 성문을 뚫을게',R:'다친 부대를 고칠게',B:'노포로 기병을 막을게',P:'성기사단이 앞장설게',H:'뒤에서 치료할게',D:'노래로 사기를 올릴게',X:'적에게 저주를 걸게'};
 function ring(X,r){const d=bfs([X],()=>true,r);return T.filter(t=>d[t.id]===r).map(t=>t.id)}
 function tgtName(X,l){const hz=hostile(l,X);if(!hz)return'그 칸';if(hz.k==='castle')return`${hz.o.name}의 성`;if(hz.k==='army')return`${L[hz.b.lord].name}의 ${UT[hz.b.type].n}`;if(hz.k==='mon')return`${monName(hz.m.lv,hz.m.min)}(${hz.m.lv}단계)`;return'마신'}
 function pathD(a){const h=L[a.lord].h;return bfs([a.tile],n=>passable(n)||OCC[n]&&L[OCC[n].lord].h===h)}
@@ -489,7 +500,7 @@ function houseAI(h){
 function aiEco(l){
  for(const b of shuffle(['farm','barracks','smith','wall','store'])){if(l.b[b]<l.lv){const c=cost(b,l.b[b]);if(l.food-c.f>60&&l.iron>=c.i){build(l,b);break}}}
  const tot={};UK.forEach(k=>tot[k]=l.g[k]);armiesOf(l).forEach(a=>tot[a.type]+=a.n);const all=Math.max(1,UK.reduce((s,k)=>s+tot[k],0));
- const u=units(l);const want={};u.forEach((k,i)=>want[k]=i===0?.35:i===u.length-1?.2:.45/(u.length-2));let bt='s',bv=-9;u.forEach(k=>{const v=want[k]-tot[k]/all;if(v>bv&&l.iron>=UT[k].i*5){bv=v;bt=k}});l.prod=bt;
+ const u=units(l);const want={};u.forEach((k,i)=>want[k]=i===0?.35:i===u.length-1?.2:.45/(u.length-2));let bt=u[0],bv=-9;u.forEach(k=>{const v=want[k]-tot[k]/all;if(v>bv&&l.iron>=UT[k].i*5){bv=v;bt=k}});l.prod=bt;
  const ar=armiesOf(l);if(ar.length<maxArmies(l)&&Math.random()<.5){const k=UK.slice().sort((p,q)=>l.g[q]-l.g[p])[0];if(l.g[k]>=16)spawnArmy(l,k,Math.round(l.g[k]*.8))}}
 function goHome(a){a.ord={k:'move',to:L[a.lord].castle}}
 function aiArmy(a){
@@ -569,6 +580,8 @@ function tick(force){
  G.A.forEach(a=>{if(a.dead||L[a.lord].human||a.op||a.ord||L[a.lord].away>0)return;if(Math.random()<.5)aiArmy(a)});
  const order=shuffle(G.A.filter(a=>!a.dead));order.sort((p,q)=>(rng(p.type)?0:1)-(rng(q.type)?0:1));
  order.forEach(step);
+ G.A.forEach(h=>{if(h.dead||h.type!=='R')return;const hh=L[h.lord].h;for(const n of T[h.tile].nb){const b=OCC[n];if(b&&!b.dead&&L[b.lord].h===hh&&troops(L[b.lord])<troopCap(L[b.lord])+20)b.n+={k:4,B:4,E:4}[b.type]||2}});
+ G.A.forEach(h=>{if(!h.dead&&h.type==='P'&&troops(L[h.lord])<troopCap(L[h.lord])+20)h.n+=2});
  G.A.forEach(h=>{if(h.dead||h.type!=='H')return;const hh=L[h.lord].h;for(const n of T[h.tile].nb){const b=OCC[n];if(b&&!b.dead&&L[b.lord].h===hh&&troops(L[b.lord])<troopCap(L[b.lord])+20)b.n+=3}});
  G.A=G.A.filter(a=>!a.dead);
  if(G.act===2&&G.tick%2===0)demonTick();
@@ -659,7 +672,7 @@ function renderArmy(){const me=L[G.me],el=$('#army');const ar=armiesOf(me);const
  const st=a=>{if(a.op){const op=G.ops.find(o=>o.id===a.op);if(op)return op.go>G.tick?`🚩 작전 자리로 (${op.go-G.tick}턴 뒤 돌격)`:'🚩 작전 돌격 중'}if(!a.ord)return'대기';if(a.ord.to===me.castle)return'성으로 귀환 중';return a.ord.k==='atk'?'⚔️ 공격하러 가는 중':'이동 중'};
  el.innerHTML=`<h3>♟️ 내 부대 ${ar.length}/${mx}</h3><p class="mut" style="font-size:13px">부대 하나가 지도 위 말 하나예요. 말을 누르고 갈 칸을 누르세요. 우리 가문 말이 목표 옆에 붙어 있을수록 협공 보너스가 커요.</p>
  <div class="bl">${ar.map(a=>`<div class="b ${G.selA===a.id?'on':''}"><div><b>${UT[a.type].ic} ${UT[a.type].n} ${a.n}명${a.hero?' 👑':''}</b><small>${st(a)}</small></div><div style="display:flex;gap:4px"><button data-sa="${a.id}">고르기</button>${T[a.tile].nb.includes(me.castle)&&me.g[a.type]>0?`<button data-rf="${a.id}" title="성의 같은 병종 수비병을 이 부대에 합쳐요">보충 +${me.g[a.type]}</button>`:''}<button data-home="${a.id}" title="성으로 돌아가 수비병이 돼요">귀환</button></div></div>`).join('')||'<p class="mut">아직 나간 부대가 없어요.</p>'}</div>
- <h3 style="font-size:16px;margin-top:10px">출진</h3><div class="row">${UK.filter(k=>units(me).includes(k)||me.g[k]>0).map(k=>`<button data-out="${k}" ${me.g[k]<5||ar.length>=mx?'disabled':''} title="${UT[k].tip}">${UT[k].ic} ${UT[k].n} ${me.g[k]}</button>`).join('')}</div>
+ <h3 style="font-size:16px;margin-top:10px">출진</h3><div class="row">${units(me).concat(UK.filter(k=>!units(me).includes(k)&&me.g[k]>0)).map(k=>`<button data-out="${k}" ${me.g[k]<5||ar.length>=mx?'disabled':''} title="${UT[k].tip}">${UT[k].ic} ${UT[k].n} ${me.g[k]}</button>`).join('')}</div>
  ${me.hero?`<label class="mut" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="hg" ${G.heroGo?'checked':''} ${heroHome(me)?'':'disabled'}> 👑 주인공이 함께 출진 (공격 +${hSt(me,'atk')*4})${heroUp(me)?'':' · 부상 중'}</label>`:''}`;
  el.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.sa);G.selA=a.id;G.sel=a.tile;render();scrollToTile(a.tile)});
  el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.rf);a.n+=me.g[a.type];me.g[a.type]=0;render()});
@@ -779,10 +792,10 @@ const HELP=`<h2>사용설명</h2>
 <p>최대치 = 60 + 성 레벨×20 + 병영 단계×30 + 장비의 '병사' 능력치. 성에 있는 병사와 나가 있는 부대를 합쳐서 세요.</p>
 <p>생산이 멈추면 성 패널에 이유가 떠요: <b>최대치</b>(성 레벨·병영 올리기), <b>식량 부족</b>(밭·들판·사냥), <b>철 부족</b>(광산 ⛏️ 차지).</p>
 <h3>🎭 직업별 병사</h3>
-<ul><li>🛡️ <b>기사</b>: 창병·기병·<b>🏇기사단</b>(2칸, 공방 모두 강한 중기병). 병사 방어 +15%.</li>
-<li>🏹 <b>궁사</b>: 창병·궁병·기병·<b>🎯장궁병</b>(3칸 사거리). 병사 공격 +15%.</li>
-<li>🔨 <b>건축가</b>: 창병·궁병·투석기·<b>🛠️공병</b>(성 공격 4배, 단단함). 건물 -25%, 식량 +3.</li>
-<li>💚 <b>보조사</b>: 창병·궁병·기병·<b>🕯️치유사</b>(옆 아군 부대 매 턴 +3명). 잃은 병사 30% 회복, 생산 +2.</li></ul>
+<ul><li>🛡️ <b>기사</b>: ⚔️보병(기본, 튼튼) · 🔱창병(기병 잡이, 길막) · 🐎기병(2칸 돌격) · <b>🏇기사단</b>(2칸, 공방 최강 중기병). 병사 방어 +15%.</li>
+<li>🏹 <b>궁사</b>: ⚔️보병(앞에서 막기) · 🏹궁병(2칸 사격) · <b>🐴기마궁수</b>(2칸 이동+2칸 사격, 치고 빠지기) · <b>🎯장궁병</b>(3칸 사거리). 병사 공격 +15%.</li>
+<li>🔨 <b>건축가</b>: <b>🛠️공병</b>(성 공격 4배, 기본) · 🪨투석기(성 3배) · <b>🔧수리병</b>(옆 부대 매 턴 +2, 공성 무기 +4) · <b>⚙️노포</b>(3칸 사격, 기병류에 1.5배). 건물 -25%, 식량 +3.</li>
+<li>💚 <b>보조사</b>: <b>✝️성기사단</b>(가장 단단, 스스로 +2/턴, 기본) · <b>🕯️치유사</b>(옆 부대 +3/턴) · <b>🎻음악단</b>(옆 부대 공격 +20%) · <b>🔮저주사</b>(2칸 밖 저주, 적 공방 -25% 3턴). 잃은 병사 30% 회복, 생산 +2.</li></ul>
 <p>가문원마다 직업이 달라서, 작전 때 서로 없는 병종을 채워 줘요.</p>
 <h3>💰 골드와 상자</h3>
 <p>사냥·전투·약탈·작전 성공으로 골드를 벌어요. <b>황금 상자</b>(100골드)로 장비 뽑기, 이기면 나오는 <b>전리품 상자</b>로 골드, <b>강화</b>로 장비 키우기. 모두 게임 안 골드로만.</p>
@@ -824,7 +837,7 @@ const TUT=[
  {t:'환영해요! 지금부터 화면을 하나씩 짚으면서 따라 해 볼게요. 튜토리얼 동안 시계는 멈춰 있어요.',next:1},
  {t:'반짝이는 칸이 <b>내 성</b>이에요. 지도에서 내 성을 눌러 보세요.',tile:()=>meL().castle,done:()=>G.sel===meL().castle},
  {t:'오른쪽에 성 정보가 떴어요. <b>🏰 성 자세히 보기</b>를 눌러서 내 성을 크게 보세요.',hl:'#cdet',done:()=>G.sawCastle},
- {t:'성은 매 턴 병사를 뽑아요. 이제 병사를 밖으로 내보내요. <b>내 부대</b>에서 <b>🔱 창병</b> 출진 버튼을 누르세요.',hl:'[data-out="s"]',done:()=>armiesOf(meL()).length>0},
+ {t:'성은 매 턴 병사를 뽑아요. 이제 병사를 밖으로 내보내요. <b>내 부대</b>에서 맨 앞 <b>출진</b> 버튼(내 직업의 기본 병사)을 누르세요.',hl:'[data-out]',done:()=>armiesOf(meL()).length>0},
  {t:'성 옆에 금색 테두리 말이 생겼어요. 이게 내 부대예요(지금 골라진 상태). 반짝이는 <b>늑대</b>를 누른 다음, 오른쪽의 <b>⚔️ 이 말로 치기</b>를 누르세요.',tile:()=>G.tutMon,hl:'#go',enter:tutMon,done:()=>armiesOf(meL()).some(a=>a.ord&&a.ord.k==='atk')||!T[G.tutMon]||!T[G.tutMon].mon},
  {t:'명령을 내렸어요! 이제 위쪽 <b>✅ 준비 완료 · 턴 넘기기</b>를 눌러요. 누를 때마다 부대가 한 칸씩 가요. 늑대와 싸울 때까지 계속 누르세요.',hl:'#one',enter:()=>G.tutT=G.tick,done:()=>!T[G.tutMon].mon||!armiesOf(meL()).length||G.tick>=G.tutT+12},
  {t:'싸움이 끝났어요! 이번엔 땅을 넓혀요. 내 말을 누르고, <b>흰 테두리(내 땅) 바로 옆 빈 칸</b>을 누른 뒤 턴을 넘기세요. 그 칸에 들어가면 내 땅이 돼요.',hl:'#one',enter:()=>G.tutLand=tilesOf(meL()).length,done:()=>tilesOf(meL()).length>G.tutLand,next:1},
@@ -916,7 +929,7 @@ function rebuild(o,h,move){
  let pool=T.filter(t=>ok(t)&&t.region===h);if(!pool.length)pool=T.filter(ok);if(!pool.length)return false;
  const t=pick(pool);o.h=h;o.castle=t.id;t.kind='castle';t.lord=o.id;o.alive=true;
  let k=0;for(const n of shuffle(t.nb.slice())){const m=T[n];if(k<3&&m.lord<0&&m.kind==='plain'&&!m.ash&&!m.mon&&!OCC[n]){m.lord=o.id;k++}}
- UK.forEach(x=>o.g[x]=0);const u=units(o);o.g.s=30;u.slice(1).forEach((x,i)=>o.g[x]=i===u.length-2?5:12);
+ UK.forEach(x=>o.g[x]=0);const u=units(o);o.g[u[0]]=30;o.prod=u[0];u.slice(1).forEach((x,i)=>o.g[x]=i===u.length-2?5:12);
  o.food=Math.max(o.food,150);o.iron=Math.max(o.iron,30);o.shield=40;o.swords=0;o.off=0;
  if(o.hero){o.hero.inj=0;o.hero.hp=Math.round(hSt(o,'hp')*.5)}
  return true}
