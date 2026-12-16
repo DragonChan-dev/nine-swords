@@ -407,6 +407,8 @@ const tilesOf=l=>T.filter(t=>t.lord===l.id);
 const plainsOf=l=>T.filter(t=>t.lord===l.id&&t.kind==='plain').length;
 const minesOf=l=>T.filter(t=>t.lord===l.id&&t.kind==='mine').length;
 const armiesOf=l=>G.A.filter(a=>a.lord===l.id&&!a.dead);
+// 주인공 부상 회복 턴: 성 레벨이 낮을수록 빨리 (Lv1~3 3턴, 4~6 6턴, 7~10 10턴, 11~15 15턴, 16+ 20턴), 루나리스 절반
+const injT=(l,f=1)=>{const v=l.lv<=3?3:l.lv<=6?6:l.lv<=10?10:l.lv<=15?15:20;return Math.max(1,Math.round(v*f*(ek(l)==='h5'?.5:1)))};
 const gsum=l=>UK.reduce((s,k)=>s+l.g[k],0);
 const troops=l=>gsum(l)+armiesOf(l).reduce((s,a)=>s+a.n,0);
 const housePow=h=>L.filter(l=>l.h===h).reduce((s,l)=>s+troops(l),0);
@@ -482,10 +484,10 @@ function arrive(a,n){const l=L[a.lord],t=T[n];
   else if(t.lord>=0&&L[t.lord].h!==l.h)t.lord=-1}
  if(t.sword||t.hid)takeSword(l,t)}
 function kill(b,why){if(b.dead)return;b.dead=true;reocc(b.tile);const o=L[b.lord];
- if(b.hero&&o.hero){o.hero.hp=0;o.hero.inj=ek(o)==='h5'?10:20;log(`🤕 ${o.name}의 주인공이 쓰러졌어요. 20턴 뒤 성에서 회복해요.`,1);if(o.human)toast('🤕 주인공이 쓰러졌어요!')}
+ if(b.hero&&o.hero){o.hero.hp=0;o.hero.inj=injT(o);log(`🤕 ${o.name}의 주인공이 쓰러졌어요. ${o.hero.inj}턴 뒤 성에서 회복해요.`,1);if(o.human)toast('🤕 주인공이 쓰러졌어요!')}
  if(o.human&&why)toast(`💀 내 ${UT[b.type].ic}${UT[b.type].n} 부대를 잃었어요`)}
 function loss(a,frac){const l=L[a.lord];frac=Math.min(.95,frac*hpF(a.type));const lost=Math.round(a.n*frac);a.n-=lost;if(l.cls==='healer'){l.g[a.type]+=Math.round(lost*.3)}
- if(a.hero&&l.hero){l.hero.hp-=Math.round(hSt(l,'hp')*.25);if(l.hero.hp<=0){a.hero=false;l.hero.hp=0;l.hero.inj=ek(l)==='h5'?10:20;log(`🤕 ${l.name}의 주인공이 크게 다쳤어요.`,l.human);if(l.human)toast('🤕 주인공이 부상당했어요!')}}
+ if(a.hero&&l.hero){l.hero.hp-=Math.round(hSt(l,'hp')*.25);if(l.hero.hp<=0){a.hero=false;l.hero.hp=0;l.hero.inj=injT(l);log(`🤕 ${l.name}의 주인공이 크게 다쳤어요. ${l.hero.inj}턴 뒤 회복해요.`,l.human);if(l.human)toast('🤕 주인공이 부상당했어요!')}}
  if(a.n<3)kill(a,true)}
 function merge(a){const l=L[a.lord];l.g[a.type]+=a.n;a.dead=true;reocc(a.tile)}
 function atkVal(a,vs){const l=L[a.lord];let v=a.n*UT[a.type].a*atkM(l)*ctr(a.type,vs)*umul(a,vs)*embAtk(l,a);if(vs==='castle')v*=a.type==='k'?3:a.type==='E'?4:1;if(a.hero&&heroUp(l))v+=hSt(l,'atk')*4;if(a.op){const op=G.ops.find(o=>o.id===a.op);if(op&&op.rev)v*=ek(l)==='h4'?1.5:1.25}return v}
@@ -543,7 +545,7 @@ function melee(a,X,hz,charge){(G.bt=G.bt||[]).push(X);
 }
 const weak=(l,o)=>o.lv<=l.lv-3&&o.lv<l.lv*.6;
 function sack(l,o,op,crew){const p=protect(o),wk=weak(l,o),wm=wk?0:1;const fl=Math.round(Math.max(0,o.food-p)*.3*wm),ir=Math.round(Math.max(0,o.iron-p)*.3*wm),gd=Math.round(Math.max(0,o.gold-50)*.3*wm);o.food-=fl;o.iron-=ir;o.gold-=gd;l.food+=fl;l.iron+=ir;l.gold+=Math.round((gd+30*wm)*(ek(l)==='h7'?1.2:1));
- UK.forEach(k=>o.g[k]=0);if(heroHome(o)){o.hero.inj=ek(o)==='h5'?6:12;o.hero.hp=0}o.anc=0;(G.st=G.st||{});const S=G.st;S['s'+l.h]=(S['s'+l.h]||0)+1;S['l'+o.h]=(S['l'+o.h]||0)+1;
+ UK.forEach(k=>o.g[k]=0);if(heroHome(o)){o.hero.inj=injT(o,.6);o.hero.hp=0}o.anc=0;(G.st=G.st||{});const S=G.st;S['s'+l.h]=(S['s'+l.h]||0)+1;S['l'+o.h]=(S['l'+o.h]||0)+1;
  let sw='';if(o.swords>0){o.swords--;l.swords++;l.shield=0;sw=` 🗡️ 검을 빼앗았어요! (${hn(l.h)} ${swordsOf(l.h)}자루)`}
  if(o.swords===0)o.shield=15;
  gainXp(l,Math.round((30+o.lv*10)*(warTime()?2:1)*(wk?.1:1)));if(!wk)l.loot++;if(op)op.win=true;if(!wk)(crew||[]).forEach(c=>{const x=L[c.lord];if(x!==l){gainXp(x,20+o.lv*5);x.gold+=20}});
