@@ -821,6 +821,7 @@ const HELP=`<h2>사용설명</h2>
 <h3>💰 골드와 상자</h3>
 <p>사냥·전투·약탈·작전 성공으로 골드를 벌어요. <b>황금 상자</b>(100골드)로 장비 뽑기, 이기면 나오는 <b>전리품 상자</b>로 골드, <b>강화</b>로 장비 키우기. 모두 게임 안 골드로만.</p>
 <h3>🛡️ 문장 버프</h3><ul>${H.map(x=>`<li><b style="color:${x.c}">${x.n}</b> · ${x.e} (${EMB[x.k][1]}): ${EMB[x.k][2]}</li>`).join('')}</ul>
+<p>⚠️ 한 번 고른 문장은 바꿀 수 없어요. 성이 무너져도 같은 문장으로만 다시 세울 수 있고, 다른 문장으로 가려면 새 영주로 처음부터(레벨·장비·골드 초기화) 키워야 해요.</p>
 <h3>🌍 세계</h3><p><b>🌱 수련 세계</b>: 검과 마신이 없고 성은 10레벨까지만 올라요. 성 레벨 5부터 위쪽 <b>⚔️ 메인 세계로</b> 버튼으로 넘어갈 수 있어요. <b>⚔️ 메인 세계</b>: 검 9자루는 여기서만 나와요. 한 번 넘어가면 다시 돌아올 수 없어요.</p>
 <h3>🐣 약자 사냥</h3><p>내 성보다 3레벨 이상 낮고 60%도 안 되는 영주를 치면 이겨도 약탈·골드·전리품 상자가 없고 경험치도 10%만 받아요. 비슷하거나 강한 상대를 쳐야 이득이에요.</p>
 <h3>👑 주인공</h3><p>출진할 때 주인공을 한 부대에 태울 수 있어요. 그 부대가 세지지만, 전멸하면 주인공이 한동안 쓰러져요.</p>
@@ -835,6 +836,7 @@ function end(kind){G.over=true;G.result=kind;if(G.headless)return;const rank=L.f
 function setup(){let sel=-1,cls='knight',face=FACES[0],world='novice';
  const draw=()=>{overlay(`<h2>9가지 문장 전쟁</h2><p>성 하나로 시작해요. 성은 쉬지 않고 병사를 뽑고, 병사는 <b>부대(말)</b>가 되어 지도 위를 움직여요. 창병은 길을 막고, 기병은 두 칸을 달리고, 궁병은 멀리서 쏘고, 투석기는 성벽을 부숴요.</p><p>같은 가문 영주들도 저마다 말을 움직여요. <b>가문 작전</b>이 뜨면 누가 어디를 맡을지 지도에 보이니, 빈 자리를 채워 같은 순간에 둘러싸서 치세요. 지도 어딘가에 <b>검 9자루</b>가 숨어 있고, 아홉 자루를 모두 모은 가문이 이 세상을 얻는다고 전해져요.</p><p class="mut">함께 싸울 문장을 고르세요. 같은 가문 영주들은 AI예요.</p>
  <div class="hg">${H.map((x,i)=>`<button data-h="${i}" class="${sel===i?'sel':''}"><img src="${IMG[x.k]}" alt=""><span style="color:${x.c}">${x.n}</span><small>${x.e} · ${EMB[x.k][1]}</small><small style="color:#cfc6a8">${EMB[x.k][2]}</small></button>`).join('')}</div>
+ <p style="color:#ffb86b;font-size:13px;margin:6px 0 0">⚠️ 한 번 고른 문장은 바꿀 수 없어요. 다른 문장으로 가려면 새 영주로 처음부터 키워야 해요.</p>
  <h3 style="margin-top:6px">나만의 캐릭터</h3><p class="mut">얼굴</p><div class="row" id="faces">${FACES.map(f=>`<button data-f="${f}" class="face ${f===face?'sel':''}">${f}</button>`).join('')}</div>
  <p class="mut">직업</p><div class="row">${Object.entries(CLS).map(([k,[n,d,ic]])=>`<button data-c="${k}" class="cls ${k===cls?'sel':''}">${ic} ${n}<small>${d}</small></button>`).join('')}</div>
  <p></p><label>이름 <input type="text" id="nm" maxlength="8" value="${G.nm||''}" placeholder="예: 민수"></label>
@@ -961,8 +963,11 @@ function rebuild(o,h,move){
  o.food=Math.max(o.food,150);o.iron=Math.max(o.iron,30);o.shield=40;o.swords=0;o.off=0;
  if(o.hero){o.hero.inj=0;o.hero.hp=Math.round(hSt(o,'hp')*.5)}
  return true}
-function showFall(){G.fallShown=true;G.paused=true;const me=L[G.me];
- overlay(`<h2>성이 무너졌어요</h2><p>내 성과 땅이 모두 사라졌어요. 하지만 끝이 아니에요. 성 레벨·장비·골드는 그대로 남아요. 잿더미 위에 다시 성을 세우세요.</p><p class="mut">같은 가문으로 돌아가도 되고, 다른 가문에 들어가 새로 시작해도 돼요.</p>
- <div class="hg">${H.map((x,i)=>`<button data-rh="${i}" class="${i===me.h?'sel':''}"><img src="${IMG[x.k]}" alt=""><span style="color:${x.c}">${x.n}</span><small>${i===me.h?'원래 가문':`영주 ${L.filter(l=>l.h===i&&l.alive).length}명`}</small></button>`).join('')}</div>`);
- document.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{if(!rebuild(me,+b.dataset.rh))return toast('세울 자리가 없어요.');G.fallShown=false;G.paused=false;$('#ov').hidden=true;log(`🏚️ ${ln(me)}이(가) ${hn(me.h)} 땅에 성을 다시 세웠어요.`,1);G.sel=me.castle;render();scrollToTile(me.castle)})}
+function showFall(){G.fallShown=true;G.paused=true;const me=L[G.me];const x=H[me.h];
+ overlay(`<h2>성이 무너졌어요</h2><p>내 성과 땅이 모두 사라졌어요. 하지만 끝이 아니에요. 성 레벨·장비·골드는 그대로 남아요. 잿더미 위에 다시 성을 세우세요.</p>
+ <div class="hg"><button data-rh="1" class="sel"><img src="${IMG[x.k]}" alt=""><span style="color:${x.c}">${x.n}</span><small>${x.e} · 같은 문장으로 다시 세우기</small></button></div>
+ <p class="mut">⚠️ 한 번 맹세한 문장은 바꿀 수 없어요. 다른 문장으로 가려면 레벨·장비·골드를 모두 버리고 새 영주로 처음부터 키워야 해요.</p>
+ <div class="row"><button id="newlord">🆕 다른 문장으로 새로 시작 (전부 초기화)</button></div>`);
+ $('[data-rh]').onclick=()=>{if(!rebuild(me,me.h))return toast('세울 자리가 없어요.');G.fallShown=false;G.paused=false;$('#ov').hidden=true;log(`🏚️ ${ln(me)}이(가) ${hn(me.h)} 땅에 성을 다시 세웠어요.`,1);G.sel=me.castle;render();scrollToTile(me.castle)};
+ $('#newlord').onclick=()=>{overlay(`<h2>정말 새로 시작할까요?</h2><p>성 레벨, 경험치, 골드, 건물, 주인공과 장비가 <b>모두 사라져요</b>. 새 문장을 골라 1레벨부터 다시 키워요.</p><div class="row"><button class="pri" id="nl1">새로 시작</button><button id="nl0">아니요, 돌아가기</button></div>`);$('#nl1').onclick=()=>location.reload();$('#nl0').onclick=showFall}}
 </script></body></html>
