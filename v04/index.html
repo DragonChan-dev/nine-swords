@@ -275,13 +275,13 @@ function newLord(h,name,human){
  return lord;
 }
 function spawnMon(t,minion){const dc=hd(t,T[G.center])/G.maxd;let lv=clamp(Math.round((1-dc)*12+rnd(3)),1,15);if(minion)lv=clamp(lv+3,4,18);t.mon={lv,min:!!minion,hp:monPow(lv),max:monPow(lv)}}
-function newGame(h,name,hero){
- genMap();L=[];G.A=[];G.aid=1;G.ops=[];G.oid=1;G.chat=[];G.tick=0;G.act=1;G.demon=null;G.over=false;G.log=[];G.sel=-1;G.selA=null;G.me=0;G.heroGo=true;G.revenge=null;G.alerts=[];
+function newGame(h,name,hero,world){
+ G.world=world||'main';genMap();L=[];G.A=[];G.aid=1;G.ops=[];G.oid=1;G.chat=[];G.tick=0;G.act=1;G.demon=null;G.over=false;G.log=[];G.sel=-1;G.selA=null;G.me=0;G.heroGo=true;G.revenge=null;G.alerts=[];
  newLord(h,name||'나',true);if(hero){L[0].cls=hero.cls;L[0].hero={cls:hero.cls,face:hero.face,hp:BASE[hero.cls].hp,inj:0,eq:{head:null,chest:null,arms:null,legs:null,weapon:mkItem('weapon',1,0),shield:null,neck:null,ear:null,ring1:null,ring2:null},bag:[mkItem(hero.cls==='knight'?'shield':hero.cls==='archer'?'arms':hero.cls==='builder'?'head':'neck',1,0)]}}
  for(let i=0;i<9;i++){const n=i===h?3:3;for(let k=0;k<n;k++)newLord(i,nameGen(),false)}
  T.forEach(t=>{if(t.lord<0&&t.kind!=='capital'&&Math.random()<.2)spawnMon(t)});
  const me=L[0];bfs([me.castle]).forEach((d,i)=>{const t=T[i];if((d===2||d===3)&&t.lord<0&&t.kind!=='capital'&&Math.random()<.5){t.mon={lv:1+rnd(2),min:false};t.mon.hp=t.mon.max=monPow(t.mon.lv)}});
- hideSwords();
+ if(G.world==='main')hideSwords();
  L.forEach(l=>{const u=units(l);l.g[u[0]]+=30;l.prod=u[0];u.slice(1).forEach((k,i)=>l.g[k]+=i===u.length-2?5:12);if(!l.human){spawnArmy(l,u[0],20);spawnArmy(l,u[1],10)}});
  log(`${hn(h)}의 영주 <b>${me.name}</b>, 성 하나와 병사로 시작했어요. 성에서 <b>출진</b>해 부대(말)를 움직여 보세요.`,1);
  chat(L.find(l=>l.h===h&&!l.human),`어서 와, ${me.name}. 우리 가문은 서로 수를 맞춰 움직여. 작전이 뜨면 빈 자리를 채워 줘.`);
@@ -357,7 +357,8 @@ function estimate(a,X){const l=L[a.lord],hz=hostile(l,X);if(!hz)return null;
  A*=(1+sa.v)*(1+.15*(crew.length-1));const ranged=rng(a.type)>0;return{A:Math.round(A),D:Math.round(D),hz,sa,sd,ranged,crew}}
 function chance(a,d){if(d<=0)return 1;const r=a/d;return clamp((r-0.85)/0.3,0,1)}
 function fight(a,d){const A=a*rf(.85,1.15);if(A<=d)return{win:false,left:0};return{win:true,left:Math.sqrt(1-(d/A)**2)}}
-function gainXp(l,x){l.xp+=x;while(l.lv<20&&l.xp>=needXp(l.lv)){l.xp-=needXp(l.lv);l.lv++;if(l.human){log(`성이 <b>${l.lv}레벨</b>이 됐어요! 땅 ${tileCap(l)}칸, 병사 ${troopCap(l)}명, 부대 ${maxArmies(l)}개까지.`,1);toast(`🏰 성 레벨 ${l.lv}!`)}}}
+const lvCap=()=>G.world==='novice'?10:20;
+function gainXp(l,x){l.xp+=x;while(l.lv<lvCap()&&l.xp>=needXp(l.lv)){l.xp-=needXp(l.lv);l.lv++;if(l.human){log(`성이 <b>${l.lv}레벨</b>이 됐어요! 땅 ${tileCap(l)}칸, 병사 ${troopCap(l)}명, 부대 ${maxArmies(l)}개까지.`,1);toast(`🏰 성 레벨 ${l.lv}!`)}}}
 function lootBox(l,p){if(Math.random()<p){l.loot++;if(l.human)toast('📦 전리품 상자를 얻었어요!')}}
 function takeSword(l,t){
  if(t.hid){t.hid=false;l.swords++;l.shield=0;log(`🗡️ ${ln(l)}이(가) 숨겨진 검을 찾았어요! 이제 모두가 이 영주를 노려요. (${hn(l.h)} ${swordsOf(l.h)}자루)`,1);if(l.human)toast('🗡️ 검을 찾았어요! 이제 모두가 노려요.');l.gold+=200;checkNine(l.h);return}
@@ -380,7 +381,7 @@ function melee(a,X,hz,charge){(G.bt=G.bt||[]).push(X);
   else{m.hp=Math.max(1,Math.round(m.hp-A*.5));if(l.human)log(`${monName(m.lv,m.min)} 사냥에 실패했어요. 몬스터 체력이 ${m.hp}로 줄었어요.`);lose(.6)}
   return}
  if(hz.k==='army'){const b=hz.b,o=L[b.lord],r=fight(A,e.D);
-  if(r.win){const k=b.n;kill(b,true);a.n=Math.max(1,Math.round(a.n*keep(a,r.left)));win(r.left);const gd=Math.round(k*.6)+5;l.gold+=gd;gainXp(l,Math.round(k*(warTime()?3:1.5)));lootBox(l,.3);if(op)op.win=true;
+  if(r.win){const k=b.n;kill(b,true);a.n=Math.max(1,Math.round(a.n*keep(a,r.left)));win(r.left);const wk=weak(l,o);const gd=wk?0:Math.round(k*.6)+5;l.gold+=gd;gainXp(l,Math.round(k*(warTime()?3:1.5)*(wk?.1:1)));if(!wk)lootBox(l,.3);else if(l.human)toast('🐣 약자 사냥이라 얻은 게 거의 없어요');if(op)op.win=true;
    if(l.human||o.human)log(`${charge?'🐎 돌격! ':''}${ln(l)}의 ${UT[a.type].n}이 ${ln(o)}의 ${UT[b.type].n} ${k}명을 쓸어버렸어요.${cw}${e.sa.who.length?` (협공 ${e.sa.who.length})`:''}`,1);
    enter(a,X)}
   else{b.n=Math.max(1,Math.round(b.n*keep(b,1-Math.min(.5,A/e.D*.35))));gainXp(o,Math.round(a.n*.6*1.5));gainXp(l,5);if(l.human||o.human)log(`${ln(l)}의 ${UT[a.type].n} 공격이 ${ln(o)}에게 막혔어요.${cw}`,o.human);lose(.6)}
@@ -389,14 +390,15 @@ function melee(a,X,hz,charge){(G.bt=G.bt||[]).push(X);
   if(r.win){sack(l,o,op,crew);a.n=Math.max(1,Math.round(a.n*keep(a,Math.max(r.left,.4))));win(r.left)}
   else{const f=Math.min(.5,A/e.D*.4);gainXp(o,10+Math.round(a.n*.5));gainXp(l,5);UK.forEach(k=>o.g[k]=Math.round(o.g[k]*(1-f)));if(l.human||o.human)log(`${ln(l)}의 ${UT[a.type].n}이 ${ln(o)}의 성을 쳤지만 막혔어요${cw}. 수비병 ${Math.round(f*100)}%가 쓰러졌어요.`,o.human);lose(.55)}}
 }
-function sack(l,o,op,crew){const p=protect(o);const fl=Math.round(Math.max(0,o.food-p)*.3),ir=Math.round(Math.max(0,o.iron-p)*.3),gd=Math.round(Math.max(0,o.gold-50)*.3);o.food-=fl;o.iron-=ir;o.gold-=gd;l.food+=fl;l.iron+=ir;l.gold+=gd+30;
+const weak=(l,o)=>o.lv<=l.lv-3&&o.lv<l.lv*.6;
+function sack(l,o,op,crew){const p=protect(o),wk=weak(l,o),wm=wk?0:1;const fl=Math.round(Math.max(0,o.food-p)*.3*wm),ir=Math.round(Math.max(0,o.iron-p)*.3*wm),gd=Math.round(Math.max(0,o.gold-50)*.3*wm);o.food-=fl;o.iron-=ir;o.gold-=gd;l.food+=fl;l.iron+=ir;l.gold+=gd+30*wm;
  UK.forEach(k=>o.g[k]=0);if(heroHome(o)){o.hero.inj=12;o.hero.hp=0}
  let sw='';if(o.swords>0){o.swords--;l.swords++;l.shield=0;sw=` 🗡️ 검을 빼앗았어요! (${hn(l.h)} ${swordsOf(l.h)}자루)`}
  if(o.swords===0)o.shield=15;
- gainXp(l,(30+o.lv*10)*(warTime()?2:1));l.loot++;if(op)op.win=true;(crew||[]).forEach(c=>{const x=L[c.lord];if(x!==l){gainXp(x,20+o.lv*5);x.gold+=20}});
- log(`🔥 ${ln(l)}이(가) ${ln(o)}의 성을 무너뜨렸어요! 식량 ${fl}, 철 ${ir}, 💰${gd} 약탈.${sw}`,1);
+ gainXp(l,Math.round((30+o.lv*10)*(warTime()?2:1)*(wk?.1:1)));if(!wk)l.loot++;if(op)op.win=true;if(!wk)(crew||[]).forEach(c=>{const x=L[c.lord];if(x!==l){gainXp(x,20+o.lv*5);x.gold+=20}});
+ log(`🔥 ${ln(l)}이(가) ${ln(o)}의 성을 무너뜨렸어요! 식량 ${fl}, 철 ${ir}, 💰${gd} 약탈.${wk?' 🐣 약자 사냥이라 전리품·경험치가 거의 없어요.':''}${sw}`,1);
  if(o.human){toast('⚠️ 내 성이 털렸어요! 복수할 수 있어요.');G.revenge={lord:l.id,until:G.tick+90}}
- if(l.human)toast('🔥 성을 무너뜨렸어요! 📦 전리품 상자 +1');
+ if(l.human)toast(wk?'🐣 약자 사냥: 성을 털었지만 얻은 게 거의 없어요':'🔥 성을 무너뜨렸어요! 📦 전리품 상자 +1');
  if(sw)checkNine(l.h)}
 function shoot(a,X,hz){const l=L[a.lord];a.acted=G.tick;(G.bt=G.bt||[]).push(X);const p=a.n*UT[a.type].a*atkM(l)*(1+support(l.h,X,a).v*.5)*(a.hero&&heroUp(l)?1.3:1);
  if(hz.k==='army'){const b=hz.b;const k=Math.max(1,Math.round(p*umul(a,b.type)*ctr(a.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])/cursed(b)/guarded(b)*hpF(b.type)));b.n-=k;gainXp(l,k);if(a.type==='X'){b.curse=G.tick+3;if(L[b.lord].human)log(`🔮 ${ln(l)}의 저주사가 내 ${UT[b.type].n}에 저주를 걸었어요(3턴 공격·방어 -25%).`)}if(L[b.lord].human&&k>3)log(`${UT[a.type].ic} ${ln(l)}의 ${UT[a.type].n}이 내 ${UT[b.type].n}을 쏴서 ${k}명이 쓰러졌어요.`);if(b.n<3){kill(b,true);if(opOf(l.h,X))opOf(l.h,X).win=true;l.gold+=8}}
@@ -631,7 +633,8 @@ function render(){
  const ph=G.tick%DAY,war=warTime();
  $('#top').innerHTML=`<div class="me">${me.hero?`<span style="font-size:30px;line-height:1">${me.hero.face}</span>`:''}<img src="${IMG[H[me.h].k]}" alt=""><div><div><b>${me.name}</b> <span class="hbadge" style="background:${H[me.h].c}">내 가문 · ${H[me.h].n}</span> · <span class="lv">성 Lv ${me.lv}</span></div><div class="xp" title="경험치"><i style="width:${me.lv>=20?100:Math.round(me.xp/needXp(me.lv)*100)}%"></i></div></div></div>
  <div class="res"><span>⚔️ 병사 <b>${troops(me)}</b>/${troopCap(me)}</span><span>🌾 <b>${me.food}</b></span><span>⛓️ <b>${me.iron}</b></span><span class="gold">💰 <b>${me.gold}</b></span>${me.loot?`<span>📦 <b>${me.loot}</b></span>`:''}<span>🗺️ 땅 <b>${tilesOf(me).length}</b>/${tileCap(me)}</span>${me.shield>0?`<span>🛡️ 보호막 ${me.shield}</span>`:''}${me.swords?`<span>🗡️ 검 ${me.swords}</span>`:''}</div>
- <div class="ctl"><span class="tmr">⏳ ${G.paused?'멈춤':`다음 턴 <b id="tm">${fmt(left)}</b>`}</span><button class="tiny pri" id="one">✅ 준비 완료 · 턴 넘기기</button><button class="tiny" id="pz">${G.paused?'▶ 계속':'⏸'}</button><button class="tiny" id="spd2">진행: ${speed}</button><button class="tiny" id="hlp">❓ 사용설명</button></div><div id="clock" class="${war?'war':''}">${G.act===2?'🔥 2막: 마신 부활':war?`⚔️ 검의 시간 · ${DAY-ph}턴 남음`:`다음 검의 시간까지 ${DAY-WAR-ph}턴`} · ${Math.floor(G.tick/DAY)+1}일째</div>`;
+ <div class="ctl"><span class="tmr">⏳ ${G.paused?'멈춤':`다음 턴 <b id="tm">${fmt(left)}</b>`}</span><button class="tiny pri" id="one">✅ 준비 완료 · 턴 넘기기</button><button class="tiny" id="pz">${G.paused?'▶ 계속':'⏸'}</button><button class="tiny" id="spd2">진행: ${speed}</button><button class="tiny" id="hlp">❓ 사용설명</button></div><div id="clock" class="${war?'war':''}">${G.act===2?'🔥 2막: 마신 부활':war?`⚔️ 검의 시간 · ${DAY-ph}턴 남음`:`다음 검의 시간까지 ${DAY-WAR-ph}턴`} · ${Math.floor(G.tick/DAY)+1}일째 · ${G.world==='novice'?'🌱 수련 세계':'⚔️ 메인 세계'}${G.world==='novice'&&me.lv>=5?' <button id="gomain" class="pri" style="padding:2px 8px;font-size:12px">⚔️ 메인 세계로</button>':''}</div>`;
+ if($('#gomain'))$('#gomain').onclick=askMain;
  $('#pz').onclick=()=>{G.paused=!G.paused;render()};const one=$('#one');if(one)one.onclick=nextTurn;$('#spd2').onclick=cycleSpeed;$('#hlp').onclick=showHelp;
  const al=$('#alert');const als=(G.alerts||[]);const rv=G.revenge&&G.revenge.until>G.tick&&G.act===1?G.revenge:null;
  al.hidden=!als.length&&!rv;al.innerHTML=als.map(x=>{const o=G.ops.find(p=>p.id===x.op);return`<button class="al" data-go="${o.X}">${x.s} · ${Math.max(0,o.go-G.tick)?Math.max(0,o.go-G.tick)+'턴 뒤':'지금!'}</button>`}).join('')+(rv?`<button class="al rv" id="rvg">😡 ${L[rv.lord].name}에게 성이 털렸어요 → 가문원과 복수하기 (공격 +25%)</button>`:'');
@@ -808,24 +811,30 @@ const HELP=`<h2>사용설명</h2>
 <p>가문원마다 직업이 달라서, 작전 때 서로 없는 병종을 채워 줘요.</p>
 <h3>💰 골드와 상자</h3>
 <p>사냥·전투·약탈·작전 성공으로 골드를 벌어요. <b>황금 상자</b>(100골드)로 장비 뽑기, 이기면 나오는 <b>전리품 상자</b>로 골드, <b>강화</b>로 장비 키우기. 모두 게임 안 골드로만.</p>
+<h3>🌍 세계</h3><p><b>🌱 수련 세계</b>: 검과 마신이 없고 성은 10레벨까지만 올라요. 성 레벨 5부터 위쪽 <b>⚔️ 메인 세계로</b> 버튼으로 넘어갈 수 있어요. <b>⚔️ 메인 세계</b>: 검 9자루는 여기서만 나와요. 한 번 넘어가면 다시 돌아올 수 없어요.</p>
+<h3>🐣 약자 사냥</h3><p>내 성보다 3레벨 이상 낮고 60%도 안 되는 영주를 치면 이겨도 약탈·골드·전리품 상자가 없고 경험치도 10%만 받아요. 비슷하거나 강한 상대를 쳐야 이득이에요.</p>
 <h3>👑 주인공</h3><p>출진할 때 주인공을 한 부대에 태울 수 있어요. 그 부대가 세지지만, 전멸하면 주인공이 한동안 쓰러져요.</p>
 <div class="row"><button class="pri" id="hclose">알겠어요</button><button id="htut">🎓 따라 하는 튜토리얼 다시 하기</button></div>`;
+function askMain(){G.wasPaused=G.paused;G.paused=true;overlay(`<h2>⚔️ 메인 세계로 넘어갈까요?</h2><p>메인 세계에만 <b>검 9자루</b>가 숨겨져 있고, 오래 키운 강한 영주들이 기다려요.</p><p>성 레벨·경험치·골드·건물·주인공과 장비는 그대로 가져가요. 병사와 땅은 새로 시작해요.</p><p style="color:#ff8a7a"><b>한 번 넘어가면 다시는 수련 세계로 돌아올 수 없어요.</b></p><div class="row"><button class="pri" id="gm1">넘어가기</button><button id="gm0">아직 아니요</button></div>`);$('#gm0').onclick=()=>{$('#ov').hidden=true;G.paused=G.wasPaused;render()};$('#gm1').onclick=goMain}
+function goMain(){const o=L[G.me];const keepS={lv:o.lv,xp:o.xp,gold:o.gold,b:{...o.b},hero:o.hero,cls:o.cls,name:o.name};newGame(o.h,keepS.name,{cls:keepS.cls,face:o.hero?o.hero.face:FACES[0]},'main');const me=L[0];Object.assign(me,{lv:keepS.lv,xp:keepS.xp,gold:keepS.gold,b:keepS.b});if(keepS.hero)me.hero=keepS.hero;L.slice(1).forEach(l=>{l.lv=4+rnd(7);l.b.barracks=rnd(3);l.b.wall=rnd(3);l.b.smith=rnd(3)});G.tut=null;$('#ov').hidden=true;G.paused=G.wasPaused;log('⚔️ <b>메인 세계</b>에 들어왔어요. 이제 검 9자루를 찾을 수 있어요. 수련 세계로는 돌아갈 수 없어요.',1);toast('⚔️ 메인 세계 입장!');render();setTimeout(()=>scrollToTile(L[0].castle),50)}
 function showHelp(){overlay(HELP);G.wasPaused=G.paused;G.paused=true;$('#hclose').onclick=()=>{$('#ov').hidden=true;G.paused=G.wasPaused;render()};$('#htut').onclick=startTut}
 function overlay(h){$('#ovc').innerHTML=h;$('#ov').hidden=false}
 function showAwaken(){if(G.headless)return;overlay(`<div style="text-align:center"><img src="${IMG.demon}" width="120" height="120" style="border-radius:50%;box-shadow:0 0 40px #ff3b2f" alt=""></div><h2>열 번째 문장</h2><p>아홉 자루의 검은 승리의 증표가 아니라 <b>마신을 가두던 봉인</b>이었어요. 마신은 2턴마다 한 칸씩 움직이며 땅과 성, 그 위의 부대를 불태워요. 몬스터들은 마신의 하수인이 됐어요.</p><p>마신 체력 ${DEMON_HP}. 지도의 ${DOOM*100}%가 타면 모두 끝나요. 모든 가문이 부대를 보내 마신을 둘러싸야 해요.</p><div class="row"><button class="pri" onclick="$('#ov').hidden=true">맞서 싸운다</button></div>`)}
 function end(kind){G.over=true;G.result=kind;if(G.headless)return;const rank=L.filter(l=>l.dmg>0).sort((a,b)=>b.dmg-a.dmg).slice(0,5);
  overlay(`<h2>${kind==='seal'?'마신을 다시 봉인했어요':'세상이 잿더미가 됐어요'}</h2><p>${kind==='seal'?'아홉 가문이 힘을 합쳐 마신을 쓰러뜨렸어요.':'마신을 막지 못했어요.'}</p><h3>마신에게 준 피해</h3><ol>${rank.map(l=>`<li>${ln(l)} ${l.dmg}</li>`).join('')||'<li>없음</li>'}</ol><div class="row"><button class="pri" onclick="location.reload()">처음부터</button></div>`)}
-function setup(){let sel=-1,cls='knight',face=FACES[0];
+function setup(){let sel=-1,cls='knight',face=FACES[0],world='novice';
  const draw=()=>{overlay(`<h2>9가지 문장 전쟁</h2><p>성 하나로 시작해요. 성은 쉬지 않고 병사를 뽑고, 병사는 <b>부대(말)</b>가 되어 지도 위를 움직여요. 창병은 길을 막고, 기병은 두 칸을 달리고, 궁병은 멀리서 쏘고, 투석기는 성벽을 부숴요.</p><p>같은 가문 영주들도 저마다 말을 움직여요. <b>가문 작전</b>이 뜨면 누가 어디를 맡을지 지도에 보이니, 빈 자리를 채워 같은 순간에 둘러싸서 치세요. 지도 어딘가에 <b>검 9자루</b>가 숨어 있고, 아홉 자루를 모두 모은 가문이 이 세상을 얻는다고 전해져요.</p><p class="mut">함께 싸울 문장을 고르세요. 같은 가문 영주들은 AI예요.</p>
  <div class="hg">${H.map((x,i)=>`<button data-h="${i}" class="${sel===i?'sel':''}"><img src="${IMG[x.k]}" alt=""><span style="color:${x.c}">${x.n}</span><small>${x.e}</small></button>`).join('')}</div>
  <h3 style="margin-top:6px">나만의 캐릭터</h3><p class="mut">얼굴</p><div class="row" id="faces">${FACES.map(f=>`<button data-f="${f}" class="face ${f===face?'sel':''}">${f}</button>`).join('')}</div>
  <p class="mut">직업</p><div class="row">${Object.entries(CLS).map(([k,[n,d,ic]])=>`<button data-c="${k}" class="cls ${k===cls?'sel':''}">${ic} ${n}<small>${d}</small></button>`).join('')}</div>
  <p></p><label>이름 <input type="text" id="nm" maxlength="8" value="${G.nm||''}" placeholder="예: 민수"></label>
+ <h3 style="margin-top:6px">세계</h3><div class="row">${[['novice','🌱 수련 세계','검·마신 없음, 성 레벨 10까지. 처음이면 여기서 키우고 Lv 5부터 메인으로'],['main','⚔️ 메인 세계','검 9자루는 여기서만 나와요. 한 번 들어가면 수련 세계로 못 돌아가요']].map(([k,n,d])=>`<button data-w="${k}" class="cls ${k===world?'sel':''}">${n}<small>${d}</small></button>`).join('')}</div>
  <div class="row"><button class="pri" id="start" ${sel<0?'disabled':''}>시작하기</button></div>`);
  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;sel=+b.dataset.h;draw()});
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;face=b.dataset.f;draw()});
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;cls=b.dataset.c;draw()});
- $('#start').onclick=()=>{newGame(sel,$('#nm').value.trim()||'나',{cls,face});G.started=true;$('#ov').hidden=true;render();setTimeout(()=>scrollToTile(L[0].castle),50);loop();startTut()}};
+ document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;world=b.dataset.w;draw()});
+ $('#start').onclick=()=>{newGame(sel,$('#nm').value.trim()||'나',{cls,face},world);G.started=true;$('#ov').hidden=true;render();setTimeout(()=>scrollToTile(L[0].castle),50);loop();startTut()}};
  draw();}
 let timer=null,speed='턴 2분',left=120;
 const fmt=x=>{x=Math.max(0,Math.ceil(x));return x>=60?`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`:`${x}초`};
