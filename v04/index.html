@@ -229,7 +229,7 @@ const pick=a=>a[rnd(a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 function mix(a,b,p){const x=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16));const A=x(a),B=x(b);return'#'+A.map((v,i)=>Math.round(v*p+B[i]*(1-p)).toString(16).padStart(2,'0')).join('')}
-const COLS=30,ROWS=22,SZ=22,W=S3*SZ;
+const COLS=44,ROWS=32,SZ=22,W=S3*SZ;
 const SEC={'턴 2분':120,'턴 1분':60,'턴 30초':30,'실시간 3초':3,'실시간 1.5초':1.5};const SPEEDS=Object.keys(SEC);
 const DAY=60,WAR=12;
 const DEMON_HP=9000,DOOM=0.35;
@@ -248,15 +248,15 @@ const needXp=lv=>Math.round(60*Math.pow(lv,1.6));
 // ── 병종: 체스 말처럼 저마다 움직임과 상성이 다름 ──
 const UT={
  s:{n:'창병',ic:'🔱',a:1,d:1.3,mv:1,f:1,i:0,tip:'기병에 강하고 궁병·보병에 약함. 바로 옆 칸에 들어온 적 부대를 멈춰 세움(길막).'},
- c:{n:'기병',ic:'🐎',a:1.3,d:.9,mv:2,f:4,i:3,tip:'한 번에 2칸. 달려와 바로 치면 돌격 +20%. 보병·궁병·장궁병에 강하고 창병·노포에 약함. 비쌈.'},
- a:{n:'궁병',ic:'🏹',a:1.1,d:.7,mv:2,f:1,i:1,tip:'발 빠른 궁병. 한 번에 2칸, 2칸 밖에서 활을 쏨(반격 없음). 창병에 강하고 보병·기병에 약함. 우리 보병이 옆에 붙으면 방어 +20%.'},
+ c:{n:'기병',ic:'🐎',a:1.3,d:.9,mv:2,f:4,i:3,tip:'한 번에 5칸. 달려와 바로 치면 돌격 +20%. 보병·궁병·장궁병에 강하고 창병·노포에 약함. 비쌈.'},
+ a:{n:'궁병',ic:'🏹',a:1.1,d:.7,mv:2,f:1,i:1,tip:'발 빠른 궁병. 한 번에 3칸, 2칸 밖에서 활을 쏨(반격 없음). 창병에 강하고 보병·기병에 약함. 우리 보병이 옆에 붙으면 방어 +20%.'},
  k:{n:'투석기',ic:'🪨',a:.5,d:.5,mv:1,f:2,i:2,tip:'성을 칠 때 힘 3배. 들판 싸움은 약함. 우리 보병이 옆에 붙으면 방어 +20%.'},
- K:{n:'기사단',ic:'🏇',a:1.8,d:1.6,mv:2,f:6,i:5,g:3,half:1,tip:'기사 전용 정예 중기병(말 탐). 한 번에 2칸, 돌격 +20%. 상성 없이 공방 모두 최강, 장궁병에만 약함. 골드가 들고 절반 속도로 뽑혀 충원이 어려움.'},
+ K:{n:'기사단',ic:'🏇',a:1.8,d:1.6,mv:2,f:6,i:5,g:3,half:1,tip:'기사 전용 정예 중기병(말 탐). 한 번에 3칸, 돌격 +20%. 상성 없이 공방 모두 최강, 장궁병에만 약함. 골드가 들고 절반 속도로 뽑혀 충원이 어려움.'},
  L:{n:'장궁병',ic:'🎯',a:1.2,d:.75,mv:1,f:2,i:1,rg:3,tip:'궁사 전용. 3칸 밖에서 쏨(반격 없음). 갑옷을 뚫어 기사단에 강함. 기병·기마궁수에 약함. 우리 보병이 옆에 붙으면 방어 +20%.'},
  E:{n:'공병',ic:'🛠️',a:.8,d:1.2,mv:1,f:2,i:1,tip:'건축가 기본 병사. 성을 칠 때 힘 4배, 수비도 단단함. 우리 보병이 옆에 붙으면 방어 +20%.'},
  H:{n:'치유사',ic:'🕯️',a:.3,d:.6,mv:1,f:2,i:0,tip:'보조사 전용. 매 턴 2칸 안 우리 가문 부대마다 병사 3명씩 회복. 몸은 약함. 우리 보병이 옆에 붙으면 방어 +20%.'},
  I:{n:'보병',ic:'⚔️',a:1.1,d:1.1,mv:1,f:1,i:0,tip:'기본 병사. 창병·궁병에 강하고 기병·기마궁수에 약함. 호위: 옆에 붙은 우리 궁병·건축가 병사·보조사 병사의 방어 +20%.'},
- M:{n:'기마궁수',ic:'🐴',a:1,d:.7,mv:2,f:5,i:3,rg:2,tip:'궁사 전용. 말 타고 2칸 + 2칸 밖에서 사격(반격 없음). 보병·장궁병에 강하고 노포에 약함. 비쌈.'},
+ M:{n:'기마궁수',ic:'🐴',a:1,d:.7,mv:2,f:5,i:3,rg:2,tip:'궁사 전용. 말 타고 4칸 + 2칸 밖에서 사격(반격 없음). 보병·장궁병에 강하고 노포에 약함. 비쌈.'},
  R:{n:'수리병',ic:'🔧',a:.5,d:.9,mv:1,f:1,i:1,tip:'건축가 전용. 매 턴 옆 우리 가문 부대 +2명, 공성 무기(투석기·노포·공병)는 +4명 수리. 우리 보병이 옆에 붙으면 방어 +20%.'},
  B:{n:'노포',ic:'⚙️',a:1.3,d:.6,mv:1,f:2,i:2,rg:3,tip:'건축가 전용. 거대한 쇠뇌로 3칸 밖에서 쏨. 기병·기마궁수에게 1.5배. 붙으면 약함. 우리 보병이 옆에 붙으면 방어 +20%.'},
  P:{n:'성기사단',ic:'✝️',a:1.4,d:1.5,mv:1,f:2,i:1,tip:'보조사 기본 병사. 보병보다 강한 수호 기사. 몬스터 사냥에 강하고(1.5배) 사냥 경험치 2배. 매 턴 스스로 2명 회복. 우리 보병이 옆에 붙으면 방어 +20%.'},
@@ -264,11 +264,14 @@ const UT={
  X:{n:'저주사',ic:'🔮',a:.4,d:.5,mv:1,f:2,i:1,rg:3,tip:'보조사 전용. 3칸 밖에서 저주를 걸어 맞은 적 부대의 공격·방어를 3턴 동안 -25%. 몸은 약함. 우리 보병이 옆에 붙으면 방어 +20%.'}
 };
 UT.a.rg=2;
+// 이동 거리 (Chan 12-16): 보병류 2, 궁병 3, 기병 5, 기마궁수 4, 기사단 3, 공성 병기(투석기·노포)는 2턴에 1칸
+Object.assign(UT.I,{mv:2});Object.assign(UT.s,{mv:2});Object.assign(UT.a,{mv:3});Object.assign(UT.c,{mv:5});Object.assign(UT.M,{mv:4});Object.assign(UT.K,{mv:3});Object.assign(UT.L,{mv:2});Object.assign(UT.E,{mv:2});Object.assign(UT.R,{mv:2});Object.assign(UT.P,{mv:2});Object.assign(UT.H,{mv:2});Object.assign(UT.D,{mv:2});Object.assign(UT.X,{mv:2});Object.assign(UT.k,{mv:1,slow:2});Object.assign(UT.B,{mv:1,slow:2});
+const mvE=k=>UT[k].slow?1/UT[k].slow:UT[k].mv;const mvTxt=k=>UT[k].slow?`${UT[k].slow}턴에 1칸`:`${UT[k].mv}칸/턴`;
 UT.I.hp=12;UT.s.hp=10;UT.a.hp=8;UT.c.hp=11;UT.K.hp=16;UT.L.hp=8;UT.M.hp=9;UT.k.hp=15;UT.E.hp=12;UT.R.hp=9;UT.B.hp=12;UT.P.hp=15;UT.H.hp=7;UT.D.hp=6;UT.X.hp=7;
 function ucost(l,k){const u=UT[k];return{f:u.f-(ek(l)==='h3'&&k==='P'?1:0),i:u.i||0,g:u.g||0}}
 function ordCheck(l,k,n){const c=ucost(l,k),qn=(l.q||[]).reduce((x,o)=>x+o.n,0),room=troopCap(l)-troops(l)-qn;const miss=[];if(n>room)miss.push(`병사 자리 ${Math.max(0,room)}명뿐`);if(l.food<c.f*n)miss.push(`🌾식량 ${c.f*n-l.food} 부족`);if(l.iron<c.i*n)miss.push(`⛓️철 ${c.i*n-l.iron} 부족`);if(l.gold<c.g*n)miss.push(`💰골드 ${c.g*n-l.gold} 부족`);return{c,room,miss}}
 function prodRate(l,k){let n=2+l.b.barracks+(l.cls==='healer'?2:0);n=Math.round(n*ancM(l)*(ek(l)==='h3'&&morning()?1.15:1));if(UT[k].half)n=Math.max(1,Math.floor(n/2));return Math.max(1,n)}
-const UROLE={I:'기본 · 호위',s:'기병 잡이 · 길막',c:'2칸 돌격',a:'2칸 이동 · 사격',k:'성 공격 3배',K:'최강 정예 · 비쌈',L:'3칸 사격 · 기사단 잡이',E:'성 공격 4배',H:'2칸 회복',M:'2칸 이동 · 사격',R:'옆 부대 수리',B:'3칸 쇠뇌',P:'몬스터 사냥 · 자가 회복',D:'2칸 공격 +20%',X:'3칸 저주 -25%'};
+const UROLE={I:'기본 · 호위',s:'기병 잡이 · 길막',c:'5칸 돌격',a:'3칸 이동 · 사격',k:'성 공격 3배',K:'최강 정예 · 비쌈',L:'3칸 사격 · 기사단 잡이',E:'성 공격 4배',H:'2칸 회복',M:'4칸 이동 · 사격',R:'옆 부대 수리',B:'3칸 쇠뇌',P:'몬스터 사냥 · 자가 회복',D:'2칸 공격 +20%',X:'3칸 저주 -25%'};
 const ust=k=>`공격 ${Math.round(UT[k].a*10)} · 방어 ${Math.round(UT[k].d*10)} · 체력 ${UT[k].hp}`;
 const hpF=t=>10/(UT[t].hp||10);const keep=(a,left)=>1-Math.min(.95,(1-left)*hpF(a.type));
 const STR={I:['s','a'],s:['c'],a:['s'],c:['I','a','L'],L:['K'],M:['I','L'],B:['c','M']};
@@ -335,7 +338,7 @@ function genMap(){
  const at=(c,r)=>c>=0&&r>=0&&c<COLS&&r<ROWS?r*COLS+c:-1;
  T.forEach(t=>{const o=t.r&1;const d=o?[[-1,0],[1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[-1,0],[1,0],[-1,-1],[0,-1],[-1,1],[0,1]];d.forEach(([dc,dr])=>{const n=at(t.c+dc,t.r+dr);if(n>=0)t.nb.push(n)})});
  const inner=T.filter(t=>t.c>=2&&t.r>=2&&t.c<COLS-2&&t.r<ROWS-2);
- let caps=[];for(let D=8;caps.length<9&&D>=3;D--){caps=[];for(let k=0;k<4000&&caps.length<9;k++){const t=pick(inner);if(caps.every(c=>hd(t,T[c])>=D))caps.push(t.id)}}
+ let caps=[];for(let D=13;caps.length<9&&D>=3;D--){caps=[];for(let k=0;k<4000&&caps.length<9;k++){const t=pick(inner);if(caps.every(c=>hd(t,T[c])>=D))caps.push(t.id)}}
  caps=shuffle(caps); // 가문마다 시작 위치를 매번 무작위로
  G.caps=caps;
  const dist=caps.map(c=>bfs([c]));
@@ -346,7 +349,7 @@ function genMap(){
 }
 function nameGen(){return SYL[rnd(SYL.length)]+SYL[rnd(SYL.length)]}
 function newLord(h,name,human){
- const free=T.filter(t=>t.region===h&&t.kind==='plain'&&t.lord<0&&t.dcap>=2&&t.dcap<=6&&L.every(o=>hd(t,T[o.castle])>=3));
+ let free=[];for(const md of [6,5,4,3]){free=T.filter(t=>t.region===h&&t.kind==='plain'&&t.lord<0&&t.dcap>=2&&t.dcap<=10&&L.every(o=>hd(t,T[o.castle])>=md));if(free.length)break}
  const t=free.length?pick(free):pick(T.filter(t=>t.kind==='plain'&&t.lord<0));
  const lord={id:L.length,name,h,human,castle:t.id,lv:1,xp:0,food:200,iron:30,gold:human?250:0,g:Object.fromEntries(UK.map(k=>[k,0])),prod:'s',cls:pick(Object.keys(CLSU)),auto:true,b:{farm:0,barracks:0,smith:0,wall:0,store:0},shield:40,swords:0,dmg:0,alive:true,away:0,off:0,loot:0,pity:0,fails:0,mood:pick(['용맹','신중','탐욕','충직'])};
  L.push(lord);t.kind='castle';t.lord=lord.id;t.mon=null;
@@ -546,6 +549,7 @@ function step(a){
  let hz=hostile(l,X);
  if(o.k==='atk'&&!hz){if(T[X].kind==='castle'||!passable(X)){a.ord=null;return}}
  if(rng(a.type)&&hz&&hz.k!=='demon'&&o.k==='atk'&&hdi(a.tile,X)<=rng(a.type)){shoot(a,X,hz);return}
+ if(UT[a.type].slow&&G.tick%UT[a.type].slow&&!T[a.tile].nb.includes(X))return;
  let steps=UT[a.type].mv,moved=0;
  while(steps>0){
   if(T[a.tile].nb.includes(X)){
@@ -583,7 +587,7 @@ function makeOp(h,X,leader,opt={}){
  if(!leader.human&&pickA.length<2)return null;
  if(!leader.human){const hz=hostile(leader,X);const tot=pickA.reduce((s,a)=>s+atkVal(a,hz&&hz.k==='castle'?'castle':null),0)*(1+.15*(pickA.length-1))*1.3;const e=hz.k==='castle'?castleDef(hz.o)*1.3:hz.k==='mon'?hz.m.hp:hz.k==='tower'?hz.tw.hp*1.2:defVal(hz.b,null)*1.4;if(tot<e*1.1)return null}
  G.ops.push(op);assign(op,pickA);
- {let md=0;pickA.forEach(a=>{if(op.slots[a.id]!=null)md=Math.max(md,Math.ceil(hdi(a.tile,op.slots[a.id])/UT[a.type].mv))});if(!opt.go)op.go=G.tick+clamp(md+3,6,14)}
+ {let md=0;pickA.forEach(a=>{if(op.slots[a.id]!=null)md=Math.max(md,Math.ceil(hdi(a.tile,op.slots[a.id])/mvE(a.type)))});if(!opt.go)op.go=G.tick+clamp(md+3,6,14)}
  const me=L[G.me];
  if(h===me.h){chat(leader,`${opt.rev?'복수다! ':''}<b>${op.name}</b> 친다! ${op.go-G.tick}턴 뒤에 다 같이 들어가자.`);const said=new Set([leader.id]);pickA.forEach(a=>{if(said.has(a.lord))return;said.add(a.lord);chat(L[a.lord],`${UT[a.type].ic} ${ROLE[a.type]}`)});
   if(!leader.human)toast(`⚔️ 가문 작전: ${L[op.leader].name}이(가) ${op.name}을(를) 치자고 해요`)}
@@ -595,7 +599,7 @@ function defend(h,X,threat){const cand=G.A.filter(a=>!a.dead&&!a.op&&L[a.lord].h
  const op={id:G.oid++,h,kind:'def',X,threat:threat.id,go:threat.go,leader:L[cand[0].lord].id,slots:{},done:false};G.ops.push(op);
  const res=new Set();cand.forEach(a=>{const c=ring(X,1).filter(n=>(passable(n)||OCC[n]===a)&&!res.has(n)).sort((p,q)=>hdi(p,a.tile)-hdi(q,a.tile));if(c.length){res.add(c[0]);op.slots[a.id]=c[0];a.op=op.id}});
  if(h===L[G.me].h){const s=new Set();cand.forEach(a=>{if(s.has(a.lord)||!a.op)return;s.add(a.lord);chat(L[a.lord],`${UT[a.type].ic} 내가 지키러 갈게! ${a.type==='s'?'창병으로 길을 막을게.':''}`)})}}
-function joinOp(op,l){const arms=armiesOf(l).filter(a=>a.op!==op.id&&a.n>=5);arms.forEach(a=>{if(a.op){const o=G.ops.find(x=>x.id===a.op);if(o)delete o.slots[a.id];a.op=null}});if(!arms.length)return'보낼 수 있는 부대가 없어요. 먼저 출진하세요.';assign(op,arms);const n=arms.filter(a=>a.op===op.id).length;if(op.go>G.tick){let md=0;arms.forEach(a=>{if(a.op===op.id)md=Math.max(md,Math.ceil(hdi(a.tile,op.slots[a.id])/UT[a.type].mv))});op.go=Math.max(op.go,G.tick+Math.min(14,md+2))}if(!n)return'둘레에 빈 자리가 없어요.';chat(l,`내 부대 ${n}개도 간다!`);return''}
+function joinOp(op,l){const arms=armiesOf(l).filter(a=>a.op!==op.id&&a.n>=5);arms.forEach(a=>{if(a.op){const o=G.ops.find(x=>x.id===a.op);if(o)delete o.slots[a.id];a.op=null}});if(!arms.length)return'보낼 수 있는 부대가 없어요. 먼저 출진하세요.';assign(op,arms);const n=arms.filter(a=>a.op===op.id).length;if(op.go>G.tick){let md=0;arms.forEach(a=>{if(a.op===op.id)md=Math.max(md,Math.ceil(hdi(a.tile,op.slots[a.id])/mvE(a.type)))});op.go=Math.max(op.go,G.tick+Math.min(14,md+2))}if(!n)return'둘레에 빈 자리가 없어요.';chat(l,`내 부대 ${n}개도 간다!`);return''}
 function opTick(){
  const me=L[G.me];
  G.ops.forEach(op=>{if(op.done)return;
@@ -834,7 +838,7 @@ function renderSel(){
 function bindSel(){const u=$('#unsel');if(u)u.onclick=()=>{G.selA=null;render()}}
 function renderArmy(){const me=L[G.me],el=$('#army');const ar=armiesOf(me);const mx=maxArmies(me);
  const st=a=>{if(a.op){const op=G.ops.find(o=>o.id===a.op);if(op)return op.go>G.tick?`🚩 작전 자리로 (${op.go-G.tick}턴 뒤 돌격)`:'🚩 작전 돌격 중'}if(!a.ord)return'대기';if(a.ord.to===me.castle)return'성으로 귀환 중';return a.ord.k==='atk'?'⚔️ 공격하러 가는 중':'이동 중'};
- el.innerHTML=`<h3>♟️ 내 부대 ${ar.length}/${mx}</h3><p class="mut" style="font-size:13px">말을 누르면 <b style="color:#9cc9ff">파란 칸</b>=이번 턴에 갈 수 있는 곳, <b style="color:#ff7a6a">빨간 칸</b>=이번 턴에 칠 수 있는 상대(점선은 다음 턴)가 보여요. 칸 위에 올리면 경로·걸리는 턴·승산이 떠요.</p>${(()=>{const sa=G.selA&&G.A.find(x=>x.id===G.selA&&!x.dead);return sa?`<div class="pick">${UT[sa.type].ic} <b>${UT[sa.type].n} ${sa.n}명</b> 고름 · 🦶 이동 ${UT[sa.type].mv}칸/턴 · ${rng(sa.type)?`🏹 사거리 ${rng(sa.type)}칸`:'⚔️ 근접(옆 칸)'} <button class="tiny" id="unsel2" style="float:right">고르기 취소</button></div>`:''})()}<div class="row" style="margin-top:6px"><button class="tiny" id="nxa" title="단축키 N">⏭ 다음 대기 부대 (${idleArmies().length}) <kbd>N</kbd></button></div>
+ el.innerHTML=`<h3>♟️ 내 부대 ${ar.length}/${mx}</h3><p class="mut" style="font-size:13px">말을 누르면 <b style="color:#9cc9ff">파란 칸</b>=이번 턴에 갈 수 있는 곳, <b style="color:#ff7a6a">빨간 칸</b>=이번 턴에 칠 수 있는 상대(점선은 다음 턴)가 보여요. 칸 위에 올리면 경로·걸리는 턴·승산이 떠요.</p>${(()=>{const sa=G.selA&&G.A.find(x=>x.id===G.selA&&!x.dead);return sa?`<div class="pick">${UT[sa.type].ic} <b>${UT[sa.type].n} ${sa.n}명</b> 고름 · 🦶 이동 ${mvTxt(sa.type)} · ${rng(sa.type)?`🏹 사거리 ${rng(sa.type)}칸`:'⚔️ 근접(옆 칸)'} <button class="tiny" id="unsel2" style="float:right">고르기 취소</button></div>`:''})()}<div class="row" style="margin-top:6px"><button class="tiny" id="nxa" title="단축키 N">⏭ 다음 대기 부대 (${idleArmies().length}) <kbd>N</kbd></button></div>
  <div class="bl">${ar.map(a=>`<div class="b ${G.selA===a.id?'on':''}"><div><b>${UT[a.type].ic} ${UT[a.type].n} ${a.n}명${a.hero?' 👑':''}</b><small>${st(a)}</small></div><div style="display:flex;gap:4px"><button data-sa="${a.id}">고르기</button>${T[a.tile].nb.includes(me.castle)&&me.g[a.type]>0?`<button data-rf="${a.id}" title="성의 같은 병종 수비병을 이 부대에 합쳐요">보충 +${me.g[a.type]}</button>`:''}<button data-home="${a.id}" title="성으로 돌아가 수비병이 돼요">귀환</button></div></div>`).join('')||'<p class="mut">아직 나간 부대가 없어요.</p>'}</div>
  <h3 style="font-size:16px;margin-top:10px">출진</h3><div class="row">${units(me).concat(UK.filter(k=>!units(me).includes(k)&&me.g[k]>0)).map(k=>`<button data-out="${k}" ${me.g[k]<5||ar.length>=mx?'disabled':''} title="${ust(k)} — ${UT[k].tip}">${UT[k].ic} ${UT[k].n} ${me.g[k]}</button>`).join('')}</div>
  ${me.hero?`<label class="mut" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="hg" ${G.heroGo?'checked':''} ${heroHome(me)?'':'disabled'}> 👑 주인공이 함께 출진 (공격 +${hSt(me,'atk')*4})${heroUp(me)?'':' · 부상 중'}</label>`:''}`;
@@ -914,7 +918,7 @@ function renderCastle(){
  const why=me.why?{cap:`병사가 최대치(${troopCap(me)})예요. 출진한 부대도 최대치에 들어가요. 성 레벨을 올리거나 병영을 지으면 늘어나요.`,food:'식량이 모자라요. 밭을 짓고, 들판을 차지하고, 몬스터를 잡으세요.',iron:`철이 모자라요(${UT[(me.q&&me.q[0]||{k:pk}).k].n}은 철이 필요해요). 광산(⛏️)을 차지하거나 철이 안 드는 병사를 뽑으세요.`,off:'주문이 없고 자동 생산이 꺼져 있어요. 아래에서 병사를 주문하세요.',gold:'골드가 모자라요(기사단은 1명당 💰3).'}[me.why]:'';
  el.innerHTML=`<div class="bh"><h3>🏰 병력 생산</h3><span class="chip">성 Lv ${me.lv}</span><span class="chip">⚔️ ${troops(me)}/${troopCap(me)}</span><span class="chip">⏱ 턴마다 ${rate}명</span></div>
  <p class="step"><b>1</b> 병종 고르기</p>
- <div class="ug">${units(me).map(k=>{const u=UT[k];return`<button class="uc ${pk===k?'sel':''}" data-pr="${k}" title="${u.tip}" aria-pressed="${pk===k}"><span class="ui">${u.ic}</span><span class="un">${u.n}${u.half?' <em>느림</em>':''}</span><span class="ur">${UROLE[k]||''}</span><span class="sg">${bar('공격',Math.round(u.a*10),'ra')}${bar('방어',Math.round(u.d*10),'rd')}${bar('체력',u.hp,'rh')}</span><span class="ucost">1명 ${cst(k,1)}<span class="gar">성 수비 ${me.g[k]||0}</span></span></button>`}).join('')}</div>
+ <div class="ug">${units(me).map(k=>{const u=UT[k];return`<button class="uc ${pk===k?'sel':''}" data-pr="${k}" title="${u.tip}" aria-pressed="${pk===k}"><span class="ui">${u.ic}</span><span class="un">${u.n}${u.half?' <em>느림</em>':''}</span><span class="ur">${UROLE[k]||''}</span><span class="sg">${bar('공격',Math.round(u.a*10),'ra')}${bar('방어',Math.round(u.d*10),'rd')}${bar('체력',u.hp,'rh')}</span><span class="ucost"><span class="cc">🦶${mvTxt(k)}</span>${rng(k)?`<span class="cc">🏹${rng(k)}칸</span>`:''} 1명 ${cst(k,1)}<span class="gar">성 수비 ${me.g[k]||0}</span></span></button>`}).join('')}</div>
  <p class="tip">${PU.ic} <b>${PU.n}</b>: ${PU.tip}</p>
  <p class="step"><b>2</b> ${PU.ic} ${PU.n} 몇 명 뽑을까요? <span class="mut" style="font-weight:400;font-size:12px">(주문할 때 비용을 먼저 내요 · 취소하면 남은 만큼 돌려받음)</span></p>
  <div class="ordbar">${[5,10,20,50].map(n=>`${(()=>{const ck=ordCheck(me,pk,n);G._ck=ck;return''})()}<button class="ob ${G._ck.miss.length?'no':''}" data-ord="${n}" ${G._ck.miss.length?'disabled':''} title="${G._ck.miss.length?G._ck.miss.join(', '):'합계 비용 (주문할 때 먼저 내요)'}"><b>+${n}명</b><small>${cst(pk,n)}</small>${G._ck.miss.length?`<span class="eta no">${G._ck.miss[0]}</span>`:`<span class="eta">⏱ ${acc+Math.ceil(n/prodRate(me,pk))}턴 뒤 완료</span>`}</button>`).join('')}</div>
@@ -977,7 +981,7 @@ const HELP=`<h2>사용설명</h2>
 <h3>⏳ 턴은 이렇게 돌아가요 (동시 턴)</h3>
 <p>순서대로 한 명씩 두는 게 아니라 <b>모두가 동시에</b> 명령을 내리고, 턴이 끝나면 한꺼번에 처리돼요.</p>
 <ol><li><b>명령 시간</b>(기본 2분): 부대 이동·공격, 뽑을 병종, 작전 참가를 정해요. 이 동안 지도는 멈춰 있어요.</li>
-<li><b>턴 진행</b>: 시간이 끝나거나 <b>✅ 준비 완료</b>를 누르면 모든 영주의 명령이 한 번에 처리돼요. 부대 한 칸 이동(기병 2칸), 전투, 병사 생산, 수입이 이때 일어나요.</li>
+<li><b>턴 진행</b>: 시간이 끝나거나 <b>✅ 준비 완료</b>를 누르면 모든 영주의 명령이 한 번에 처리돼요. 부대 이동(보병 2칸·궁병 3칸·기병 5칸·공성 병기 2턴에 1칸), 전투, 병사 생산, 수입이 이때 일어나요.</li>
 <li>결과를 보고 다음 턴 명령을 내려요. 내린 명령은 바꾸기 전까지 이어져요(가던 길은 계속 가요).</li></ol>
 <ul><li>지금은 혼자 하는 판이라 AI 가문원은 늘 준비돼 있어요. 다 정했으면 <b>✅ 준비 완료</b>로 바로 넘기세요.</li>
 <li><b>진행</b> 버튼으로 턴 시간을 2분·1분·30초로 바꾸거나, 실시간(3초·1.5초마다 자동)으로 바꿀 수 있어요. ⏸는 시계를 멈춰요.</li>
@@ -988,9 +992,9 @@ const HELP=`<h2>사용설명</h2>
 <li>지도에서 <b>내 말(금색 테두리)</b>을 누르고, <b>갈 칸</b>을 누르면 그쪽으로 걸어가요. 빈 땅에 들어가면 내 땅이 돼요(내 땅 옆 칸만).</li>
 <li>몬스터·적 부대·적 성을 누르면 <b>⚔️ 이동 후 공격</b>과 <b>🦶 이동만(버티기)</b> 중에 고르고, 승산(유리/비슷/불리)도 보여요. 공격하면 선공 +15%. 이동만 하면 그 칸에 들어가 버티는데, 몬스터는 늘 덤비고 적도 치면 <b>자동으로 싸움</b>이 나요(나는 방어만). 같은 칸 안에서 나중에 <b>⚔️ 공격하기 / 🛡️ 버티기</b>로 바꿀 수 있어요. 아무도 안 치면 🤝대치로 같이 있어요. 성·타워는 들어갈 수 없어 공격만 돼요.</li>
 <li>강한 상대는 <b>🚩 가문 작전 걸기</b>. 가문원들이 자리를 나눠 맡고(지도에 점선), 다 모이면 같은 턴에 한꺼번에 쳐요.</li></ol>
-<h3>🎯 범위 표시와 단축키</h3><ul><li>내 말을 누르면 <b>파란 칸</b>=이번 턴에 갈 수 있는 곳(흐린 점선=2턴), <b>빨간 칸</b>=이번 턴에 칠 수 있는 상대, 빨간 점선=다음 턴에 닿는 상대.</li><li>말을 고른 채 칸 위에 마우스를 올리면 <b>가는 길</b>, <b>걸리는 턴</b>, 상대라면 <b>승산(유리/비슷/불리)</b>이 떠요.</li><li>적 말을 누르면 그 말이 갈 수 있는 곳(보라)·칠 수 있는 곳(빨강)이 보여요. 지도 오른쪽 <b>⚠️ 적 범위</b>는 적이 다음 턴에 칠 수 있는 칸을 모두 주황 빗금으로 보여 줘요.</li><li>명령이 없는 내 말 위에는 <b>! 표시</b>가 깜박여요.</li><li>단축키: <kbd>N</kbd> 다음 대기 부대 · <kbd>R</kbd> 적 범위 켜고 끄기 · <kbd>Space</kbd> 준비 완료 · <kbd>Esc</kbd> 고르기 취소</li></ul><h3>🔱 병종 (체스 말)</h3>
+<h3>🎯 범위 표시와 단축키</h3><ul><li>내 말을 누르면 <b>파란 칸</b>=이번 턴에 갈 수 있는 곳(흐린 점선=2턴), <b>빨간 칸</b>=이번 턴에 칠 수 있는 상대, 빨간 점선=다음 턴에 닿는 상대.</li><li>말을 고른 채 칸 위에 마우스를 올리면 <b>가는 길</b>, <b>걸리는 턴</b>, 상대라면 <b>승산(유리/비슷/불리)</b>이 떠요.</li><li>적 말을 누르면 그 말이 갈 수 있는 곳(보라)·칠 수 있는 곳(빨강)이 보여요. 지도 오른쪽 <b>⚠️ 적 범위</b>는 적이 다음 턴에 칠 수 있는 칸을 모두 주황 빗금으로 보여 줘요.</li><li>명령이 없는 내 말 위에는 <b>! 표시</b>가 깜박여요.</li><li>단축키: <kbd>N</kbd> 다음 대기 부대 · <kbd>R</kbd> 적 범위 켜고 끄기 · <kbd>Space</kbd> 준비 완료 · <kbd>Esc</kbd> 고르기 취소</li></ul><h3>🦶 이동 거리 (한 턴)</h3><p>⚔️보병·🔱창병·🎯장궁병·건축가·보조사 병사 <b>2칸</b> · 🏹궁병·🏇기사단 <b>3칸</b> · 🐴기마궁수 <b>4칸</b> · 🐎기병 <b>5칸</b> · 🪨투석기·⚙️노포 <b>2턴에 1칸</b>(옆 칸 공격은 매 턴 가능). 적 창병 옆에 들어가면 그 자리에서 멈춰요.</p><h3>🔱 병종 (체스 말)</h3>
 <ul><li>🔱 <b>창병</b>: 단단함. 바로 옆 칸에 들어온 적을 멈춰 세움. 기병에 강함.</li>
-<li>🐎 <b>기병</b>: 한 번에 2칸. 달려와서 바로 치면 +20%. 궁병에 강함.</li>
+<li>🐎 <b>기병</b>: 한 번에 5칸. 달려와서 바로 치면 +20%. 궁병에 강함.</li>
 <li>🏹 <b>궁병</b>: 2칸 밖에서 쏨(반격 안 받음). 창병에 강함. 가만히 있어도 가까운 적을 쏴요.</li>
 <li>🪨 <b>투석기</b>: 성 칠 때 3배. 들판에선 약함.</li></ul>
 <p>목표 옆에 우리 가문 말이 붙어 있으면 <b>협공</b> 보너스, 같은 턴에 같이 치면 <b>동시 공격</b> 보너스. 혼자 들이받으면 잘 져요.</p>
@@ -1004,8 +1008,8 @@ const HELP=`<h2>사용설명</h2>
 <p>최대치 = 60 + 성 레벨×20 + 병영 단계×30 + 장비의 '병사' 능력치. 성에 있는 병사와 나가 있는 부대를 합쳐서 세요.</p>
 <p>생산이 멈추면 성 패널에 이유가 떠요: <b>최대치</b>(성 레벨·병영 올리기), <b>식량 부족</b>(밭·들판·사냥), <b>철 부족</b>(광산 ⛏️ 차지), <b>골드 부족</b>(기사단은 1명당 💰3).</p>
 <h3>🎭 직업별 병사</h3>
-<ul><li>🛡️ <b>기사</b>: ⚔️보병(기본) · 🔱창병(기병 잡이, 길막) · 🐎기병(2칸 돌격, 비쌈) · <b>🏇기사단</b>(상성 없는 최강 중기병, 💰골드 들고 절반 속도로 뽑힘). 병사 방어 +15%.</li>
-<li>🏹 <b>궁사</b>: ⚔️보병 · 🏹궁병(2칸 이동, 2칸 사격) · <b>🐴기마궁수</b>(2칸 이동+2칸 사격, 비쌈) · <b>🎯장궁병</b>(3칸 사격, 기사단 잡이). 병사 공격 +15%.</li>
+<ul><li>🛡️ <b>기사</b>: ⚔️보병(기본) · 🔱창병(기병 잡이, 길막) · 🐎기병(5칸 돌격, 비쌈) · <b>🏇기사단</b>(상성 없는 최강 중기병, 💰골드 들고 절반 속도로 뽑힘). 병사 방어 +15%.</li>
+<li>🏹 <b>궁사</b>: ⚔️보병 · 🏹궁병(3칸 이동, 2칸 사격) · <b>🐴기마궁수</b>(4칸 이동+2칸 사격, 비쌈) · <b>🎯장궁병</b>(3칸 사격, 기사단 잡이). 병사 공격 +15%.</li>
 <li>🔨 <b>건축가</b>: <b>🛠️공병</b>(성 4배, 기본) · 🪨투석기(성 3배) · <b>🔧수리병</b>(옆 부대 +2, 공성 무기 +4) · <b>⚙️노포</b>(3칸 사격, 기병·기마궁수 1.5배). 건물 -25%, 식량 +3.</li>
 <li>💚 <b>보조사</b>: <b>✝️성기사단</b>(보병보다 강함, 몬스터 사냥 1.5배·경험치 2배, 기본) · <b>🕯️치유사</b>(2칸 안 +3/턴) · <b>🎻음악단</b>(2칸 안 공격 +20%) · <b>🔮저주사</b>(3칸 밖 저주, 적 공방 -25% 3턴). 보조사 병사는 느리고 약해요. 잃은 병사 30% 회복, 생산 +2.</li></ul>
 <h3>📊 병종 기본 능력치</h3><p>공격은 칠 때 힘, 방어는 막을 때 힘, 체력은 싸움에서 덜 쓰러지는 정도예요(체력 10이 보통).</p><table style="border-collapse:collapse;font-size:13px"><tr><th>병종</th><th>공격</th><th>방어</th><th>체력</th></tr><tr><td>${UT.I.ic} ${UT.I.n}</td><td>${Math.round(UT.I.a*10)}</td><td>${Math.round(UT.I.d*10)}</td><td>${UT.I.hp}</td></tr><tr><td>${UT.s.ic} ${UT.s.n}</td><td>${Math.round(UT.s.a*10)}</td><td>${Math.round(UT.s.d*10)}</td><td>${UT.s.hp}</td></tr><tr><td>${UT.c.ic} ${UT.c.n}</td><td>${Math.round(UT.c.a*10)}</td><td>${Math.round(UT.c.d*10)}</td><td>${UT.c.hp}</td></tr><tr><td>${UT.K.ic} ${UT.K.n}</td><td>${Math.round(UT.K.a*10)}</td><td>${Math.round(UT.K.d*10)}</td><td>${UT.K.hp}</td></tr><tr><td>${UT.a.ic} ${UT.a.n}</td><td>${Math.round(UT.a.a*10)}</td><td>${Math.round(UT.a.d*10)}</td><td>${UT.a.hp}</td></tr><tr><td>${UT.L.ic} ${UT.L.n}</td><td>${Math.round(UT.L.a*10)}</td><td>${Math.round(UT.L.d*10)}</td><td>${UT.L.hp}</td></tr><tr><td>${UT.M.ic} ${UT.M.n}</td><td>${Math.round(UT.M.a*10)}</td><td>${Math.round(UT.M.d*10)}</td><td>${UT.M.hp}</td></tr><tr><td>${UT.E.ic} ${UT.E.n}</td><td>${Math.round(UT.E.a*10)}</td><td>${Math.round(UT.E.d*10)}</td><td>${UT.E.hp}</td></tr><tr><td>${UT.k.ic} ${UT.k.n}</td><td>${Math.round(UT.k.a*10)}</td><td>${Math.round(UT.k.d*10)}</td><td>${UT.k.hp}</td></tr><tr><td>${UT.R.ic} ${UT.R.n}</td><td>${Math.round(UT.R.a*10)}</td><td>${Math.round(UT.R.d*10)}</td><td>${UT.R.hp}</td></tr><tr><td>${UT.B.ic} ${UT.B.n}</td><td>${Math.round(UT.B.a*10)}</td><td>${Math.round(UT.B.d*10)}</td><td>${UT.B.hp}</td></tr><tr><td>${UT.P.ic} ${UT.P.n}</td><td>${Math.round(UT.P.a*10)}</td><td>${Math.round(UT.P.d*10)}</td><td>${UT.P.hp}</td></tr><tr><td>${UT.H.ic} ${UT.H.n}</td><td>${Math.round(UT.H.a*10)}</td><td>${Math.round(UT.H.d*10)}</td><td>${UT.H.hp}</td></tr><tr><td>${UT.D.ic} ${UT.D.n}</td><td>${Math.round(UT.D.a*10)}</td><td>${Math.round(UT.D.d*10)}</td><td>${UT.D.hp}</td></tr><tr><td>${UT.X.ic} ${UT.X.n}</td><td>${Math.round(UT.X.a*10)}</td><td>${Math.round(UT.X.d*10)}</td><td>${UT.X.hp}</td></tr></table>
@@ -1051,7 +1055,7 @@ function setup(){let sel=-1,cls='knight',face=FACES[0],world='novice';
  draw();}
 let timer=null,speed='턴 2분',left=120;
 // ── 저장: 브라우저에 자동 저장, 다시 열면 이어하기 ──
-const SKEY='9swords-v04-save';
+const SKEY='9swords-v04-save2'; // 지도 44×32로 커져서 예전 저장은 못 씀
 function saveGame(){if(!G.started||G.headless)return;try{const g={...G};delete g.hint;localStorage.setItem(SKEY,JSON.stringify({v:1,G:g,T,L,speed,at:Date.now()}))}catch(e){}}
 function savedInfo(){try{const d=JSON.parse(localStorage.getItem(SKEY)||'null');if(!d||!d.L||!d.L[0])return null;const me=d.L[d.G.me||0];return{name:me.name,h:me.h,lv:me.lv,tick:d.G.tick,world:d.G.world,over:d.G.over,at:d.at}}catch(e){return null}}
 function loadGame(){try{const d=JSON.parse(localStorage.getItem(SKEY));T=d.T;L=d.L;Object.keys(G).forEach(k=>delete G[k]);Object.assign(G,d.G);OCC=new Array(T.length).fill(null);G.A.forEach(a=>{if(!a.dead)OCC[a.tile]=a});G.tut=null;G.paused=false;G.fallShown=false;if(d.speed&&SEC[d.speed])speed=d.speed;return true}catch(e){return false}}
@@ -1259,7 +1263,7 @@ function hoverSvg(X){const me=L[G.me];const sa=G.selA?G.A.find(x=>x.id===G.selA&
  const hz=hostile(me,X);const rg=rng(sa.type);let p=null,txt='',col='#9cc9ff';
  if(hz&&rg&&hz.k!=='demon'&&hdi(sa.tile,X)<=rg)p=[sa.tile,X];else p=pathTo(sa,X);
  if(!p)return`<text class="lbl" x="${t.x}" y="${t.y-SZ+2}" style="font-size:10px;fill:#ff9a9a">갈 수 없음</text>`;
- const steps=hz?(rg&&hz.k!=='demon'?Math.max(0,p.length-1-rg):p.length-1):p.length-1;const turns=Math.max(1,Math.ceil(Math.max(1,steps+(hz&&!rg?0:0))/UT[sa.type].mv));
+ const steps=hz?(rg&&hz.k!=='demon'?Math.max(0,p.length-1-rg):p.length-1):p.length-1;const turns=Math.max(1,Math.ceil(Math.max(1,steps+(hz&&!rg?0:0))/mvE(sa.type)));
  if(hz){const e=estimate(sa,X);const pc=hz.k==='demon'?1:chance(e.A,e.D);col=pc>.75?'#7fc97a':pc>.35?'#ffcf6a':'#ff7b7b';txt=`${rg&&hz.k!=='demon'?'🏹':'⚔️'} ${pc>.75?'유리':pc>.35?'비슷':'불리'} ${e.A}:${e.D}`}
  else if(!passable(X)&&!(t.kind==='castle'&&t.lord===me.id))return`<text class="lbl" x="${t.x}" y="${t.y-SZ+2}" style="font-size:10px;fill:#ff9a9a">갈 수 없음</text>`;
  const pts=p.map(n=>`${T[n].x},${T[n].y}`).join(' ');
