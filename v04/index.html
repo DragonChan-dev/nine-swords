@@ -1364,7 +1364,7 @@ function popRefresh(){const X=G.pop;const p=$('#pop');if(X==null||!p||!G.started
   acts+=pth?`<button class="pb pri" data-pa="move">🦶 여기로 이동 <small>${turns}턴</small></button>`:'<div class="pm">갈 길이 없어요</div>'}
  POPB.forEach(([id])=>{const b=sel.querySelector('#'+id);if(b&&!b.disabled)acts+=`<button class="pb ${id==='go'||id==='stA'?'pri':''}" data-pc="${id}">${b.textContent.replace(/ · .*$/,'')}</button>`});
  if(!sa&&!acts&&hostile(me,X))acts+='<div class="pm">먼저 내 말을 누르면 여기를 칠 수 있어요</div>';
- if(sa&&X===sa.tile)acts+=`<button class="pb" data-pa="home">🏰 성으로 들어가기 <small>${(()=>{const pt=pathTo(sa,L[G.me].castle);return pt?Math.max(1,Math.ceil((pt.length-2)/mvE(sa.type)))+'턴':''})()}</small></button><div class="pm">${UT[sa.type].ic} ${UT[sa.type].n} 고름 · 🦶${mvTxt(sa.type)}<br>파란 칸=이동, 빨간 칸=공격</div>`;
+ if(sa&&X===sa.tile)acts+=`<button class="pb" data-pa="home">🏰 성으로 들어가기 <small>${(()=>{const pt=pathTo(sa,L[G.me].castle);return pt?Math.max(1,Math.ceil((pt.length-2)/mvE(sa.type)))+'턴':''})()}</small></button><div class="pm">${UT[sa.type].ic} ${UT[sa.type].n} 고름 · 🦶${mvTxt(sa.type)}<br>파란 칸=이동, 빨간 칸=공격<br>🖱️ 우클릭·두 번 클릭 = 바로 이동/공격</div>`;
  const as=armiesAt(X),us=as.filter(a=>L[a.lord].h===me.h),them=as.filter(a=>L[a.lord].h!==me.h);const row=a=>{const l=L[a.lord];return`<div class="wr ${a.lord===me.id?'me':''}"><img src="${IMG[H[l.h].k]}" alt=""><span class="wi">${UT[a.type].ic}</span><span>${UT[a.type].n}${a.hero?' 👑':''}<br><small class="mut">${a.lord===me.id?'내 부대':l.name+' · '+H[l.h].n}${a.stance==='def'?' · 🛡️버팀':''}</small></span><b>${a.n}명</b></div>`};
  let who='';if(us.length)who+=`<div class="wg us">🟢 우리 가문 ${us.length}부대</div>`+us.map(row).join('');if(them.length)who+=`<div class="wg them">🔴 적 ${them.length}부대</div>`+them.map(row).join('');if(t.mon&&!t.ash)who+=`<div class="wg them">🔴 몬스터</div><div class="wr"><span class="wi">${monEmo(t.mon)}</span><span>${monName(t.mon)} ${t.mon.lv}단계</span><b>체력 ${t.mon.hp}</b></div>`+(()=>{const d=monDiff(t.mon);return d?`<div class="wr" style="color:${d.c};font-weight:700">난이도 ${d.n} <span class="mut" style="font-weight:400">· ${d.t}</span></div>`:''})();if(t.kind==='castle'&&t.lord>=0){const o=L[t.lord];who+=`<div class="wg ${o.h===me.h?'us':'them'}">${o.h===me.h?'🟢':'🔴'} 성</div><div class="wr"><img src="${IMG[H[o.h].k]}" alt=""><span>${o.id===me.id?'내 성':o.name+'의 성'} Lv ${o.lv}</span><b>수비 ${gsum(o)}</b></div>`}
  p.innerHTML=`<div class="ph"><b>${title}</b></div>${who?`<div class="who">${who}</div>`:''}${odds?`<div class="pm">${sel.querySelector('.chance').parentNode.innerHTML}</div>`:''}<div class="pa">${acts}<button class="pb" data-pa="info">ℹ️ 자세히</button></div><div class="cbar"><button class="tiny px">닫기</button></div>`;
@@ -1437,4 +1437,63 @@ function fxFlush(){if(!FXQ.length)return;const box=$('#mapbox');if(!box){FXQ.len
  fxAdd(X,mine?(won?(charge?'🐎 돌격 승리!':'⚔️ 승리!'):'🛡️ 막혔어요!'):(won?'💥 뚫렸어요!':'🛡️ 막아냈어요!'),mine===won?'win':'lose');return r}}
 {const _s=shoot;shoot=function(a,X,hz,mf){const r=_s.apply(this,arguments);if(!G.headless&&L[a.lord].human)fxAdd(X,`${UT[a.type].ic} ${mf&&mf<1?'다가가서 사격! (70%)':'명중!'}`,'info');return r}}
 {const _t=tick;tick=function(){if(G.headless||!L[G.me])return _t.apply(this,arguments);const s0=fxSnap();const r=_t.apply(this,arguments);try{fxDiff(s0)}catch(e){}fxFlush();return r}}
+
+// ── 마우스 조작 편하게 (Chan 12-20: 전략 게임식) ──
+// 1) 원거리 병사는 이동 후 사격 범위까지 빨강  2) 마우스 올리면 경로·남은 이동력·예상 피해
+// 3) 우클릭·두 번 클릭 = 바로 명령  4) 적이 노리는 곳 예고 화살표
+{const _r=rangeOf;rangeOf=function(a){const r=_r(a),rg=rng(a.type);if(!rg)return r;const mv=UT[a.type].mv,l=L[a.lord];
+ const set=new Set(r.atk);r.atk2.slice().forEach(X=>{const hz=hostile(l,X);if(hz&&hz.k!=='demon'&&T.some(m=>r.d[m.id]<=mv&&(passFor(m.id,a)||m.id===a.tile)&&hdi(m.id,X)<=rg))set.add(X)});
+ r.atk=[...set];r.atk2=r.atk2.filter(X=>!set.has(X));return r}}
+// 예상 결과(내 손실 / 적 손실)
+function predict(sa,X){const me=L[sa.lord],hz=hostile(me,X);if(!hz)return null;const rg=rng(sa.type);
+ if(hz.k==='demon')return{txt:'마신에게 돌격',col:'#ff7b7b'};
+ if(hz.k==='mon'||hz.brawl&&hz.k!=='army'){const m=T[X].mon;if(!m)return{txt:'난전에 뛰어듦',col:'#ffcf6a'};const f=monFight(sa,m),d=monDiff(m);
+  return{txt:`${d?d.n:''} · 약 ${f.turns}턴`,sub:`내 -${f.lost} / ${monEmo(m)} 체력 -${Math.round(atkVal(sa,'mon')*.3)}/턴`,col:d?d.c:'#ffcf6a'}}
+ const e=estimate(sa,X);const far=rg&&hdi(sa.tile,X)>rg;
+ if(rg&&hz.k==='army'){const b=hz.b,p=(far&&sa.type!=='M'?.7:1)*sa.n*UT[sa.type].a*atkM(me)*(1+support(me.h,X,sa).v*.5);
+  const k=Math.min(b.n,Math.max(1,Math.round(p*umul(sa,b.type)*ctr(sa.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])/cursed(b)/guarded(b)*hpF(b.type))));
+  return{txt:`${UT[sa.type].ic} 사격${far?(sa.type==='M'?' (이동 후)':' (이동 후 70%)'):''}`,sub:`내 -0 / 적 -${k}`,col:'#7fc97a'}}
+ if(rg)return{txt:`${UT[sa.type].ic} 사격${far?' (이동 후)':''}`,sub:'반격 없음',col:'#7fc97a'};
+ const A=e.A*((sa.type==='c'||sa.type==='K')&&!T[sa.tile].nb.includes(X)?1.2:1),D=e.D,pc=chance(A,D),col=pc>.75?'#7fc97a':pc>.35?'#ffcf6a':'#ff7b7b',tag=pc>.75?'유리':pc>.35?'비슷':'불리';
+ if(hz.k==='army'){const b=hz.b;let my,en;if(A>D){const left=Math.sqrt(1-(D/A)**2);my=sa.n-Math.max(1,Math.round(sa.n*keep(sa,left)));en=`${b.n} 전멸`}
+  else{my=Math.round(sa.n*Math.min(.95,.6*hpF(sa.type)));en=b.n-Math.max(1,Math.round(b.n*keep(b,1-Math.min(.5,A/D*.35))))}
+  return{txt:`⚔️ ${tag} ${Math.round(A)}:${D}`,sub:`내 -${my} / 적 -${en}${pc>.35&&pc<.75?' (운)':''}`,col}}
+ return{txt:`⚔️ ${tag} ${Math.round(A)}:${D}`,sub:hz.k==='castle'?(A>D?'성 함락!':'막힐 듯'):(A>D?'타워 파괴':'막힐 듯'),col}}
+hoverSvg=function(X){const me=L[G.me];const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;if(!sa||X==null||X===sa.tile)return'';const t=T[X];
+ const no=`<text class="lbl" x="${t.x}" y="${t.y-SZ+2}" style="font-size:10px;fill:#ff9a9a">갈 수 없음</text>`;
+ const hz=hostile(me,X),rg=rng(sa.type),mv=UT[sa.type].mv;let p;
+ if(hz&&rg&&hz.k!=='demon'){if(hdi(sa.tile,X)<=rg)p=[sa.tile,X];else{const r=reachOf(sa,mv);let best=null;T.forEach(m=>{if(r[m.id]<=mv&&(passFor(m.id,sa)||m.id===sa.tile)&&hdi(m.id,X)<=rg&&(!best||r[m.id]<r[best]))best=m.id});
+  if(best!=null){const pp=best===sa.tile?[sa.tile]:pathTo(sa,best);p=pp?pp.concat(best===sa.tile?[]:[]):null;if(p&&p[p.length-1]!==best)p.push(best);if(p)p.push(X)}else p=pathTo(sa,X)}}
+ else p=pathTo(sa,X);
+ if(!p)return no;if(!hz&&!passFor(X,sa)&&!(t.kind==='castle'&&t.lord===me.id))return no;
+ const walk=hz?(rg&&hz.k!=='demon'?p.length-2:p.length-2):p.length-1;const st=Math.max(0,walk);const turns=Math.max(1,Math.ceil(Math.max(1,st)/mvE(sa.type)));
+ const pr=hz?predict(sa,X):null,col=pr?pr.col:'#9cc9ff';
+ const l1=pr?pr.txt:(st<=mv?`🦶 이동 ${st}/${mv} · 남은 ${mv-st}`:`🦶 ${turns}턴 걸림`),l2=pr?(pr.sub||'')+(turns>1&&!(rg&&st<=mv)?` · 도착 ${turns}턴`:''):'';
+ const pts=p.map(n=>`${T[n].x},${T[n].y}`).join(' ');const w=Math.max(l1.length,l2.length)*6.6+16,hh=l2?32:18;
+ return`<polyline points="${pts}" fill="none" stroke="#000a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.6" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ar)"><animate attributeName="stroke-dashoffset" values="20;0" dur=".8s" repeatCount="indefinite"/></polyline>`+
+  p.slice(1,-1).map((n,i)=>`<circle cx="${T[n].x}" cy="${T[n].y}" r="${(i+1)%mv===0?3.5:2}" fill="${(i+1)<=mv?'#fff':'#9aa'}" stroke="#000" stroke-width="1"/>`).join('')+
+  `<g transform="translate(${t.x} ${t.y-SZ-6-(l2?8:0)})"><rect x="${-w/2}" y="-9" width="${w}" height="${hh}" rx="9" fill="#15111fef" stroke="${col}" stroke-width="1.5"/><text x="0" y="0" style="font:900 10.5px 'Noto Sans KR',sans-serif;fill:#fff" text-anchor="middle" dominant-baseline="central">${l1}</text>${l2?`<text x="0" y="14" style="font:800 10px 'Noto Sans KR',sans-serif;fill:${col}" text-anchor="middle" dominant-baseline="central">${l2}</text>`:''}</g>`};
+// 바로 명령: 우클릭 또는 두 번 클릭
+function cmdTo(X){const me=L[G.me];const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;if(!sa){toast('먼저 내 부대를 눌러 고르세요.');return}
+ if(X===sa.tile)return;const t=T[X],hz=hostile(me,X);
+ if(hz){if(sa.type==='V'){toast('백성은 싸울 수 없어요.');return}const ar=OCC[X];sa.op=null;sa.stance='atk';sa.ord={k:'atk',to:X,army:ar&&!ar.dead&&ar.lord!==me.id&&hz.k==='army'?ar.id:null,demon:hz.k==='demon'};
+  const pr=predict(sa,X);toast(`⚔️ 공격 명령! ${tgtName(X,me)} · ${pr?pr.txt+(pr.sub?' · '+pr.sub:''):''}`)}
+ else if(t.kind==='castle'&&t.lord===me.id){sa.op=null;goHome(sa);toast('🏰 성으로 돌아가요')}
+ else if(passFor(X,sa)&&pathTo(sa,X)){sa.op=null;sa.ord={k:'move',to:X};const pth=pathTo(sa,X);toast(`🦶 이동 명령 · ${Math.max(1,Math.ceil((pth.length-1)/mvE(sa.type)))}턴`)}
+ else{toast('거기는 갈 수 없어요.');return}
+ G.sel=X;popHide();render()}
+$('#map').addEventListener('contextmenu',e=>{const g=e.target.closest('.t');if(!g||!G.started)return;e.preventDefault();const id=+g.dataset.id,a=OCC[id];if(a&&!a.dead&&a.lord===G.me&&!G.selA){G.selA=a.id;G.sel=id;render();return}cmdTo(id)});
+// 화면을 다시 그리면 브라우저 dblclick이 안 생겨서 직접 잼: 같은 칸을 0.4초 안에 두 번
+{let lc={X:null,t:0};$('#mapbox').addEventListener('click',e=>{if(!G.started)return;const g=e.target.closest&&e.target.closest('.t');if(!g)return;const id=+g.dataset.id,now=Date.now();
+ const dbl=lc.X===id&&now-lc.t<400;lc={X:id,t:dbl?0:now};if(!dbl)return;const a=OCC[id];if(a&&!a.dead&&a.lord===G.me)return;if(!G.selA)return;e.stopPropagation();cmdTo(id)},true)}
+// 적 공격 예고: 우리 가문 부대·성·땅을 노리는 적 부대 화살표
+function intentSvg(){const me=L[G.me];if(!me)return'';let s='';const z=G.zoom||1,bx=$('#mapbox');
+ G.A.forEach(b=>{if(b.dead||!b.ord||L[b.lord].h===me.h)return;const X=b.ord.to;if(X==null||!T[X])return;const t=T[X];const o=OCC[X];
+  const tgt=(o&&!o.dead&&L[o.lord].h===me.h)||(t.kind==='castle'&&t.lord>=0&&L[t.lord].h===me.h)||(t.tower&&L[t.tower.lord].h===me.h)||(b.ord.k==='atk'&&t.lord>=0&&L[t.lord].h===me.h);if(!tgt)return;
+  const bt=T[b.tile];if(bx&&(bt.x*z<bx.scrollLeft-300||bt.x*z>bx.scrollLeft+bx.clientWidth+300||bt.y*z<bx.scrollTop-300||bt.y*z>bx.scrollTop+bx.clientHeight+300))return;
+  const d=hdi(b.tile,X),reach=UT[b.type].mv+(rng(b.type)||1),soon=d<=reach,mineT=(o&&o.lord===me.id)||t.lord===me.id;
+  const dx=t.x-bt.x,dy=t.y-bt.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,ex=t.x-ux*SZ*.55,ey=t.y-uy*SZ*.55,col=soon?'#ff3b3b':'#ff9a3c';
+  s+=`<g pointer-events="none"><line x1="${bt.x}" y1="${bt.y}" x2="${ex}" y2="${ey}" stroke="#000b" stroke-width="5"/><line x1="${bt.x}" y1="${bt.y}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${soon?3:2}" stroke-dasharray="${soon?'':'5 4'}" opacity=".95"/><polygon points="${ex+ux*7},${ey+uy*7} ${ex-uy*6},${ey+ux*6} ${ex+uy*6},${ey-ux*6}" fill="${col}" stroke="#000" stroke-width="1"/></g>`;
+  if(soon&&mineT)s+=`<text class="emo tgtp" pointer-events="none" x="${t.x-12}" y="${t.y-12}" font-size="13">⚠️</text>`});return s}
+{const _rs=rangeSvg;rangeSvg=function(){return _rs()+(G.intent===false?'':intentSvg())}}
 </script></body></html>
