@@ -589,7 +589,8 @@ function sack(l,o,op,crew){const p=protect(o),wk=weak(l,o),wm=wk?0:1;const fl=Ma
  if(o.human){toast('⚠️ 내 성이 털렸어요! 복수할 수 있어요.');G.revenge={lord:l.id,until:G.tick+90}}
  if(l.human)toast(wk?'🐣 약자 사냥: 성을 털었지만 얻은 게 거의 없어요':'🔥 성을 무너뜨렸어요! 📦 전리품 상자 +1');
  if(sw)checkNine(l.h)}
-function shoot(a,X,hz){const l=L[a.lord];a.acted=G.tick;(G.bt=G.bt||[]).push(X);const p=a.n*UT[a.type].a*atkM(l)*(1+support(l.h,X,a).v*.5)*(a.hero&&heroUp(l)?1.3:1);
+// 이동 후 사격(Chan 12-20 카드): 움직인 턴은 위력 70%, 기마궁수는 100%
+function shoot(a,X,hz,mf){const l=L[a.lord];a.acted=G.tick;(G.bt=G.bt||[]).push(X);const p=(mf||1)*a.n*UT[a.type].a*atkM(l)*(1+support(l.h,X,a).v*.5)*(a.hero&&heroUp(l)?1.3:1);
  if(hz.k==='army'){const b=hz.b;const k=Math.max(1,Math.round(p*umul(a,b.type)*ctr(a.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])/cursed(b)/guarded(b)*hpF(b.type)));b.n-=k;gainXp(l,k);if(a.type==='X'){b.curse=G.tick+3;if(L[b.lord].human)log(`🔮 ${ln(l)}의 저주사가 내 ${UT[b.type].n}에 저주를 걸었어요(3턴 공격·방어 -25%).`)}if(L[b.lord].human&&k>3)log(`${UT[a.type].ic} ${ln(l)}의 ${UT[a.type].n}이 내 ${UT[b.type].n}을 쏴서 ${k}명이 쓰러졌어요.`);if(b.n<3){kill(b,true);if(opOf(l.h,X))opOf(l.h,X).win=true;l.gold+=8}}
  else if(hz.k==='mon'){hz.m.hp=Math.max(1,Math.round(hz.m.hp-p*.5))}
  else if(hz.k==='tower'){hz.tw.hp=Math.max(1,Math.round(hz.tw.hp-p*.3))}
@@ -623,7 +624,7 @@ function step(a){
   if(a.dead)return;
   if(T[best].nb.some(m=>{const b=OCC[m];return b&&!b.dead&&b.type==='s'&&L[b.lord].h!==l.h})&&!T[best].nb.includes(X)){if(l.human&&moved)toast(`🔱 적 창병에 막혀 ${UT[a.type].n}이 멈췄어요`);return}
   hz=hostile(l,X);
-  if(rng(a.type)&&hz&&o.k==='atk'&&hdi(a.tile,X)<=rng(a.type))return;
+  if(rng(a.type)&&hz&&o.k==='atk'&&hdi(a.tile,X)<=rng(a.type)){if(hz.k!=='demon')shoot(a,X,hz,a.type==='M'?1:.7);return}
  }}
 function autoShoot(a){const l=L[a.lord];let tg=null;for(const b of G.A){if(b.dead||L[b.lord].h===l.h)continue;if(hdi(a.tile,b.tile)<=rng(a.type)&&(!tg||b.n<tg.n))tg=b}if(tg)shoot(a,tg.tile,{k:'army',b:tg})}
 
@@ -1434,6 +1435,6 @@ function fxFlush(){if(!FXQ.length)return;const box=$('#mapbox');if(!box){FXQ.len
  if(hz.k==='mon'||hz.brawl){fxAdd(X,'⚔️ 싸움 시작!','info');return r}
  const won=hz.k==='army'?hz.b.dead:hz.k==='tower'?!T[X].tower:hz.k==='castle'?gsum(hz.o)===0:a.tile===X;
  fxAdd(X,mine?(won?(charge?'🐎 돌격 승리!':'⚔️ 승리!'):'🛡️ 막혔어요!'):(won?'💥 뚫렸어요!':'🛡️ 막아냈어요!'),mine===won?'win':'lose');return r}}
-{const _s=shoot;shoot=function(a,X,hz){const r=_s.apply(this,arguments);if(!G.headless&&L[a.lord].human)fxAdd(X,`${UT[a.type].ic} 명중!`,'info');return r}}
+{const _s=shoot;shoot=function(a,X,hz,mf){const r=_s.apply(this,arguments);if(!G.headless&&L[a.lord].human)fxAdd(X,`${UT[a.type].ic} ${mf&&mf<1?'다가가서 사격! (70%)':'명중!'}`,'info');return r}}
 {const _t=tick;tick=function(){if(G.headless||!L[G.me])return _t.apply(this,arguments);const s0=fxSnap();const r=_t.apply(this,arguments);try{fxDiff(s0)}catch(e){}fxFlush();return r}}
 </script></body></html>
