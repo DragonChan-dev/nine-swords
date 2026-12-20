@@ -195,6 +195,15 @@ body.easy #war,body.easy #gold,body.easy #swords,body.easy .box.more,body.easy .
 @media(min-width:1280px){#tutbox{left:calc(50% - 190px)}}
 #pop .who{display:grid;gap:3px;margin:4px 0 6px;max-height:180px;overflow:auto}#pop .wg{font-size:11.5px;font-weight:900;margin-top:2px}#pop .wg.us{color:#9fe39a}#pop .wg.them{color:#ff9a8a}#pop .wr{display:flex;align-items:center;gap:6px;background:#2a2135;border-radius:8px;padding:3px 6px;font-size:12.5px}#pop .wr img{width:20px;height:20px;border-radius:50%}#pop .wr .wi{font-size:16px}#pop .wr b{margin-left:auto;font-variant-numeric:tabular-nums}#pop .wr.me{outline:1px solid var(--gold)}
 .cbar{display:flex;justify-content:flex-end;margin-top:8px}#cls,#cclose,#hclose{margin-left:auto;order:99}#pop .cbar{margin-top:6px}
+#fxl{position:absolute;left:0;top:0;width:0;height:0;z-index:8;pointer-events:none}
+.bfx{position:absolute;transform:translate(-50%,0);white-space:nowrap;font:800 15px/1.25 system-ui,sans-serif;padding:2px 8px;border-radius:10px;background:rgba(10,12,20,.82);border:1.5px solid #888;color:#fff;opacity:0;animation:fxu 4.2s ease-out forwards;text-shadow:0 1px 2px #000}
+.bfx.win{color:#7dffa0;border-color:#3ddc6e;font-size:17px}.bfx.lose{color:#ff8080;border-color:#ff4d4d;font-size:17px}
+.bfx.bad{color:#ff9090;border-color:#d44}.bfx.bad2{color:#ffc0a0;border-color:#a65}.bfx.good{color:#ffe27a;border-color:#c9a02c}.bfx.info{color:#9fd3ff;border-color:#4a8fd8}
+@keyframes fxu{0%{opacity:0;transform:translate(-50%,8px) scale(.7)}10%{opacity:1;transform:translate(-50%,0) scale(1.15)}18%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
+.bfxr{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #9fd3ff;animation:fxr 1.5s ease-out forwards}
+.bfxr.win{border-color:#3ddc6e}.bfxr.lose,.bfxr.bad{border-color:#ff4d4d}.bfxr.good{border-color:#ffd25e}
+@keyframes fxr{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
+.tgtp{animation:tgp 1s ease-in-out infinite}@keyframes tgp{50%{opacity:.35}}
 </style></head><body>
 
 <div id="top"></div>
@@ -342,8 +351,33 @@ const maxArmies=l=>2+Math.floor(l.lv/5);
 const atkM=L=>1+0.1*L.b.smith+(L.cls==='archer'?.15:0);
 const defM=L=>1+0.15*L.b.wall+(L.cls==='knight'?.15:0);
 const monPow=lv=>8+lv*lv*3;
-const monEmo=(lv,min)=>min?'🔥':lv<=3?'🐺':lv<=6?'🏴':lv<=9?'🐻':lv<=12?'💀':'🐉';
-const monName=(lv,min)=>min?'불탄 망자':lv<=3?'굶주린 늑대 무리':lv<=6?'산적 떼':lv<=9?'동굴 곰':lv<=12?'망령 기사단':'고룡';
+// 몬스터 종류 (Chan 12-20: 난이도 다양하게). hp·at=체력·공격 배수, lo~hi=나오는 단계
+const MT={
+ gob:{n:'고블린 패거리',e:'👺',lo:1,hi:3,hp:.7,at:.7,tip:'약해요. 처음 사냥하기 좋아요.'},
+ wolf:{n:'굶주린 늑대 무리',e:'🐺',lo:1,hi:5,hp:.9,at:1.25,tip:'체력은 약한데 물어뜯는 힘이 세요.'},
+ band:{n:'산적 떼',e:'🏴',lo:3,hi:8,hp:1,at:1,gold:2,tip:'잡으면 골드 2배.'},
+ spid:{n:'거대 거미',e:'🕷️',lo:4,hi:9,hp:.8,at:1,poison:1,tip:'독: 싸우는 동안 우리 부대가 매 턴 3%씩 더 줄어요. 빨리 끝내야 해요.'},
+ bear:{n:'동굴 곰',e:'🐻',lo:5,hi:11,hp:1.6,at:.75,tip:'체력이 아주 많지만 공격은 약해요. 오래 걸려요.'},
+ troll:{n:'동굴 트롤',e:'🧌',lo:7,hi:13,hp:1.2,at:1,regen:.08,tip:'매 턴 체력 8% 재생. 여럿이 한꺼번에 쳐야 해요.'},
+ wraith:{n:'망령 기사단',e:'💀',lo:9,hi:14,hp:1,at:1.4,tip:'공격이 매우 세요.'},
+ drag:{n:'고룡',e:'🐉',lo:12,hi:18,hp:2,at:1.5,loot:2,tip:'가장 센 몬스터. 전리품 2배.'},
+ ash:{n:'불탄 망자',e:'🔥',lo:1,hi:99,hp:1,at:1,tip:'마신이 깨운 하수인.'}};
+const EL=[{n:'',hp:1,at:1,r:1},{n:'★정예 ',hp:1.4,at:1.2,r:2},{n:'👑우두머리 ',hp:2.2,at:1.3,r:3}];
+const monTy=m=>m.ty&&MT[m.ty]?m.ty:m.min?'ash':m.lv<=3?'wolf':m.lv<=6?'band':m.lv<=9?'bear':m.lv<=12?'wraith':'drag';
+const monT=m=>MT[monTy(m)];
+const monAt=m=>monT(m).at*EL[m.el||0].at;
+const monEmo=m=>monT(m).e;
+const monName=m=>EL[m.el||0].n+monT(m).n;
+function mkMon(lv,min,guard){let ty='ash';if(!min){const c=Object.keys(MT).filter(k=>k!=='ash'&&MT[k].lo<=lv&&lv<=MT[k].hi);ty=c.length?pick(c):'drag'}
+ const el=guard?1:Math.random()<.03&&lv>=6?2:Math.random()<.12?1:0;const hp=Math.round(monPow(lv)*MT[ty].hp*EL[el].hp);return{lv,min:!!min,guard:!!guard,ty,el,hp,max:hp}}
+// 난이도: 고른 부대(없으면 내 가장 센 부대)가 이 몬스터를 몇 턴에 잡나로 판단
+function monFight(a,m){const o=L[a.lord],A=atkVal(a,'mon')*.3;if(A<=0)return{fr:9,turns:99,lost:a.n};const turns=Math.max(1,Math.ceil((m.hp-atkVal(a,'mon')*.05)/A));
+ const per=(m.hp*.6+m.lv*2)*monAt(m)/(UT[a.type].d*defM(o))*hpF(a.type)*.5;const lost=Math.round(per*(turns<=1?1:turns*.55)+(monT(m).poison?a.n*.03*turns:0));return{fr:lost/a.n,turns,lost:Math.min(a.n,lost)}}
+function monDiff(m){const me=L[G.me];if(!me)return null;const s0=G.selA!=null?G.A.find(x=>x.id===G.selA):null,sa=s0&&!s0.dead&&s0.lord===me.id&&!UT[s0.type].civ?s0:null;
+ const cand=sa?[sa]:G.A.filter(a=>!a.dead&&a.lord===me.id&&!UT[a.type].civ);let best=null;cand.forEach(a=>{const f=monFight(a,m);if(!best||f.fr<best.fr)best=f});
+ if(!best)return{k:4,n:'위험',c:'#ff4d4d',t:'싸울 부대가 없어요'};const fr=best.fr,k=fr<.15?0:fr<.35?1:fr<.6?2:fr<.95?3:4;
+ return{k,n:['아주 쉬움','쉬움','보통','어려움','위험'][k],c:['#5be37a','#a6e35b','#ffd25e','#ff9a3d','#ff4d4d'][k],t:k===4?`${sa?'고른 부대':'내 부대'} 혼자면 질 수 있어요`:`${sa?'고른 부대':'내 가장 알맞은 부대'}로 약 ${best.turns}턴, 병사 약 ${best.lost}명 잃음`}}
+function monRew(m){const lv=m.lv,T2=monT(m),r=EL[m.el||0].r*(T2.loot||1);return{xp:Math.round((10+lv*lv*4)*r),fd:Math.round(lv*25*r),ir:Math.round(lv*6*r),gd:Math.round(lv*6*r*(T2.gold||1))}}
 
 let T=[],L=[],G={},OCC=[];
 function hd(a,b){const ax=a.c-(a.r-(a.r&1))/2,az=a.r,bx=b.c-(b.r-(b.r&1))/2,bz=b.r;const dx=ax-bx,dz=az-bz;return Math.max(Math.abs(dx),Math.abs(dz),Math.abs(dx+dz))}
@@ -374,13 +408,13 @@ function newLord(h,name,human){
  let k=0;for(const n of shuffle(t.nb.slice())){const m=T[n];if(k<3&&m.lord<0&&m.kind==='plain'){m.lord=lord.id;m.mon=null;k++}}
  return lord;
 }
-function spawnMon(t,minion){const dc=hd(t,T[G.center])/G.maxd;let lv=clamp(Math.round((1-dc)*12+rnd(3)),1,15);if(minion)lv=clamp(lv+3,4,18);t.mon={lv,min:!!minion,hp:monPow(lv),max:monPow(lv)}}
+function spawnMon(t,minion){const dc=hd(t,T[G.center])/G.maxd;let lv=clamp(Math.round((1-dc)*12+rnd(6)-2),1,15);if(minion)lv=clamp(lv+3,4,18);t.mon=mkMon(lv,minion)}
 function newGame(h,name,hero,world){
  G.world=world||'main';if(!G.zoom)G.zoom=1.5;genMap();L=[];G.A=[];G.aid=1;G.ops=[];G.oid=1;G.chat=[];G.tick=0;G.act=1;G.demon=null;G.over=false;G.log=[];G.sel=-1;G.selA=null;G.me=0;G.heroGo=true;G.revenge=null;G.alerts=[];
  newLord(h,name||'나',true);if(hero){L[0].cls=hero.cls;L[0].hero={cls:hero.cls,face:hero.face,hp:BASE[hero.cls].hp,inj:0,eq:{head:null,chest:null,arms:null,legs:null,weapon:mkItem('weapon',1,0),shield:null,neck:null,ear:null,ring1:null,ring2:null},bag:[mkItem(hero.cls==='knight'?'shield':hero.cls==='archer'?'arms':hero.cls==='builder'?'head':'neck',1,0)]}}
  for(let i=0;i<9;i++){const n=i===h?3:3;for(let k=0;k<n;k++)newLord(i,nameGen(),false)}
  T.forEach(t=>{if(t.lord<0&&t.kind!=='capital'&&Math.random()<.2)spawnMon(t)});
- const me=L[0];bfs([me.castle]).forEach((d,i)=>{const t=T[i];if((d===2||d===3)&&t.lord<0&&t.kind!=='capital'&&Math.random()<.5){t.mon={lv:1+rnd(2),min:false};t.mon.hp=t.mon.max=monPow(t.mon.lv)}});
+ const me=L[0];bfs([me.castle]).forEach((d,i)=>{const t=T[i];if((d===2||d===3)&&t.lord<0&&t.kind!=='capital'&&Math.random()<.5){t.mon=mkMon(1+rnd(2))}});
  if(G.world==='main')hideSwords();
  L.forEach(l=>{const u=units(l);l.g[u[0]]+=30;l.prod=u[0];u.slice(1).forEach((k,i)=>l.g[k]+=i===u.length-2?5:12);if(!l.human){spawnArmy(l,u[0],20);spawnArmy(l,u[1],10)}});
  log(`${hn(h)}의 영주 <b>${me.name}</b>, 성 하나와 병사로 시작했어요. 성에서 <b>출진</b>해 부대(말)를 움직여 보세요.`,1);
@@ -389,7 +423,7 @@ function newGame(h,name,hero,world){
 }
 function hideSwords(){
  const cand=shuffle(T.filter(t=>t.kind==='plain'&&t.lord<0&&L.every(o=>hd(t,T[o.castle])>=4)&&G.caps.every(c=>hd(t,T[c])>=3)));
- const got=[];for(const t of cand){if(got.length>=9)break;if(got.every(o=>hd(o,t)>=5)){got.push(t);t.hid=true;const lv=clamp(Math.max(6,t.mon?t.mon.lv:0)+rnd(3),6,14);t.mon={lv,min:false,guard:true,hp:monPow(lv),max:monPow(lv)}}}
+ const got=[];for(const t of cand){if(got.length>=9)break;if(got.every(o=>hd(o,t)>=5)){got.push(t);t.hid=true;const lv=clamp(Math.max(6,t.mon?t.mon.lv:0)+rnd(3),6,14);t.mon=mkMon(lv,false,true)}}
 }
 const H=HOUSES.map(([n,e,k,c])=>({n,e,k,c}));
 // 문장 버프 (루틴RPG 성향)
@@ -458,23 +492,23 @@ const passFor=(n,a)=>passable(n)||allyOnly(n,a);
 function joinFight(a,X,crew){const t=T[X];const was=armiesAt(X).length;
  crew.forEach(c=>{if(c.dead||c.tile===X)return;const o=c.tile;c.tile=X;reocc(o);c.ord=null;c.acted=G.tick});if(!OCC[X]||OCC[X].dead)reocc(X);t.brawl=true;(G.bt=G.bt||[]).push(X);
  const l=L[a.lord],hs=new Set(armiesAt(X).map(x=>L[x.lord].h));
- if(L[G.me].h&&[...hs].includes(L[G.me].h)||l.human){const others=[...hs].filter(h=>h!==l.h);log(`⚔️ ${ln(l)}의 ${UT[a.type].n}이 ${t.mon?monName(t.mon.lv,t.mon.min)+' 칸':'싸움터'}에 뛰어들었어요.${others.length?` ${others.map(hn).join('·')} 가문도 이 칸에 있어요 — 난전!`:''}`,l.human||others.includes(L[G.me].h))}}
+ if(L[G.me].h&&[...hs].includes(L[G.me].h)||l.human){const others=[...hs].filter(h=>h!==l.h);log(`⚔️ ${ln(l)}의 ${UT[a.type].n}이 ${t.mon?monName(t.mon)+' 칸':'싸움터'}에 뛰어들었어요.${others.length?` ${others.map(hn).join('·')} 가문도 이 칸에 있어요 — 난전!`:''}`,l.human||others.includes(L[G.me].h))}}
 function brawlTick(){const tiles=[...new Set(G.A.filter(a=>!a.dead&&T[a.tile].brawl).map(a=>a.tile))];
  T.forEach(t=>{if(t.brawl&&!tiles.includes(t.id))t.brawl=false});
  tiles.forEach(X=>{const t=T[X];let arms=armiesAt(X);const m=t.mon&&!t.ash?t.mon:null;
   const hs=[...new Set(arms.map(a=>L[a.lord].h))];const fs=hs.concat(m?['M']:[]);
   const agg=f=>f==='M'||arms.some(a=>L[a.lord].h===f&&a.stance!=='def');const war=(f,g)=>f!==g&&(agg(f)||agg(g));t.peace=fs.length>1&&!fs.some(f=>fs.some(g=>war(f,g)));
   if(fs.length>1&&!t.peace){(G.bt=G.bt||[]).push(X);const atk={},dm={};
-   hs.forEach(h=>{atk[h]=arms.filter(a=>L[a.lord].h===h).reduce((s,a)=>s+atkVal(a,m?'mon':null)*.3,0)});if(m)atk.M=m.hp*.6+m.lv*2;
+   hs.forEach(h=>{atk[h]=arms.filter(a=>L[a.lord].h===h).reduce((s,a)=>s+atkVal(a,m?'mon':null)*.3,0)});if(m)atk.M=(m.hp*.6+m.lv*2)*monAt(m);
    const fN={};fs.forEach(f=>{const foes=fs.filter(g=>war(f,g));fN[f]=foes.length||1;foes.forEach(g=>{dm[g]=(dm[g]||0)+atk[f]/foes.length*(g!=='M'&&f!=='M'&&agg(f)&&!agg(g)?1.15:1)})});
    if(m){m.dm=m.dm||{};hs.forEach(h=>{const hd2=war(h,'M')?atk[h]/fN[h]:0;const mine=arms.filter(a=>L[a.lord].h===h);const tot=mine.reduce((s,a)=>s+a.n,0)||1;mine.forEach(a=>{m.dm[a.lord]=(m.dm[a.lord]||0)+hd2*a.n/tot})});m.hp=Math.round(m.hp-dm.M)}
-   hs.forEach(h=>{if(!dm[h])return;const mine=arms.filter(a=>L[a.lord].h===h);const tot=mine.reduce((s,a)=>s+a.n,0)||1;mine.forEach(a=>{const o=L[a.lord];const sh=dm[h]*a.n/tot;const lost=Math.min(a.n,Math.round(sh/(UT[a.type].d*defM(o)*cursed(a)*embDef(o,a))*hpF(a.type)*.5));a.n-=lost;gainXp(o,Math.round(lost*.5));if(o.cls==='healer')o.g[a.type]+=Math.round(lost*.3);if(a.n<3)kill(a,true)})});
+   hs.forEach(h=>{if(!dm[h])return;const mine=arms.filter(a=>L[a.lord].h===h);const tot=mine.reduce((s,a)=>s+a.n,0)||1;mine.forEach(a=>{const o=L[a.lord];const sh=dm[h]*a.n/tot;const lost=Math.min(a.n,Math.round(sh/(UT[a.type].d*defM(o)*cursed(a)*embDef(o,a))*hpF(a.type)*.5));a.n-=lost;if(m&&monT(m).poison&&war(h,'M'))a.n-=Math.ceil(a.n*.03);gainXp(o,Math.round(lost*.5));if(o.cls==='healer')o.g[a.type]+=Math.round(lost*.3);if(a.n<3)kill(a,true)})});
    if(m&&m.hp<=0){const top=Object.entries(m.dm).sort((p,q)=>q[1]-p[1]);const l=L[+top[0][0]];const lv=m.lv;
-    const xm=(1+heroSt(l,'xp')/100)*(arms.some(c=>c.lord===l.id&&c.type==='P')?2:1),lm=1+heroSt(l,'loot')/100;const xp=Math.round((10+lv*lv*4)*xm),fd=Math.round(lv*25*lm),ir=Math.round(lv*6*lm),gd=Math.round(lv*6*lm);
+    const xm=(1+heroSt(l,'xp')/100)*(arms.some(c=>c.lord===l.id&&c.type==='P')?2:1),lm=1+heroSt(l,'loot')/100;const rw=monRew(m),xp=Math.round(rw.xp*xm),fd=Math.round(rw.fd*lm),ir=Math.round(rw.ir*lm),gd=Math.round(rw.gd*lm);
     gainXp(l,xp);l.food+=fd;l.iron+=ir;l.gold+=ek(l)==='h7'?Math.round(gd*1.2):gd;dropItem(l,lv);lootBox(l,lv>=3?.15:0);
     top.slice(1).forEach(([id])=>{const o=L[+id];if(o.h===l.h){gainXp(o,Math.round(xp*.5));o.gold+=Math.round(gd*.5)}else gainXp(o,Math.round(xp*.2))});
     const op=opOf(l.h,X);if(op)op.win=true;
-    if(l.human||top.some(([id])=>L[+id].human))log(`🏆 ${ln(l)}이(가) ${monName(lv,m.min)}(${lv}단계)를 마지막에 가장 세게 쳐서 잡았어요. 경험치 +${xp}, 식량 +${fd}, 철 +${ir}, 💰 +${gd}`,1);
+    if(l.human||top.some(([id])=>L[+id].human))log(`🏆 ${ln(l)}이(가) ${monName(m)}(${lv}단계)를 마지막에 가장 세게 쳐서 잡았어요. 경험치 +${xp}, 식량 +${fd}, 철 +${ir}, 💰 +${gd}`,1);
     t.mon=null}}
   arms=armiesAt(X);const hs2=[...new Set(arms.map(a=>L[a.lord].h))];
   if(!(t.mon&&!t.ash)&&hs2.length<=1){t.brawl=false;t.peace=false;if(arms.length){const lead=arms.sort((p,q)=>q.n-p.n)[0];OCC[X]=lead;arrive(lead,X)}else OCC[X]=null}
@@ -527,12 +561,12 @@ function melee(a,X,hz,charge){(G.bt=G.bt||[]).push(X);
  const e=estimate(a,X);let A=e.A*(charge?1.2:1);const op=opOf(l.h,X);const crew=e.crew;crew.forEach(c=>c.acted=G.tick);
  const win=left=>crew.forEach(c=>{if(c!==a)c.n=Math.max(1,Math.round(c.n*Math.max(left,.4)))}),lose=f=>crew.forEach(c=>loss(c,c===a?f:f*.8));const cw=crew.length>1?` (⚔️${crew.length}부대 동시)`:'';
  if(hz.k==='mon'){const m=hz.m,r=fight(A,m.hp);
-  if(r.win){const lv=m.lv,xm=(1+heroSt(l,'xp')/100)*(crew.some(c=>c.type==='P')?2:1),lm=1+heroSt(l,'loot')/100;const xp=Math.round((10+lv*lv*4)*xm),fd=Math.round(lv*25*lm),ir=Math.round(lv*6*lm),gd=Math.round(lv*6*lm);gainXp(l,xp);l.food+=fd;l.iron+=ir;l.gold+=ek(l)==='h7'?Math.round(gd*1.2):gd;
-   if(l.human||crew.some(c=>L[c.lord].human))log(`${ln(l)}의 부대가 ${monName(lv,m.min)}(${lv}단계)를 잡았어요${cw}. 경험치 +${xp}, 식량 +${fd}, 철 +${ir}, 💰 +${gd}`);
+  if(r.win){const lv=m.lv,xm=(1+heroSt(l,'xp')/100)*(crew.some(c=>c.type==='P')?2:1),lm=1+heroSt(l,'loot')/100;const rw=monRew(m),xp=Math.round(rw.xp*xm),fd=Math.round(rw.fd*lm),ir=Math.round(rw.ir*lm),gd=Math.round(rw.gd*lm);gainXp(l,xp);l.food+=fd;l.iron+=ir;l.gold+=ek(l)==='h7'?Math.round(gd*1.2):gd;
+   if(l.human||crew.some(c=>L[c.lord].human))log(`${ln(l)}의 부대가 ${monName(m)}(${lv}단계)를 잡았어요${cw}. 경험치 +${xp}, 식량 +${fd}, 철 +${ir}, 💰 +${gd}`);
    if(op){op.win=true}
    [...e.sa.who,...crew].forEach(b=>{if(b.lord!==l.id){const o=L[b.lord];gainXp(o,Math.round(xp*.5));o.gold+=Math.round(gd*.5)}});
    t.mon=null;a.n=Math.max(1,Math.round(a.n*keep(a,Math.max(r.left,.5))));win(Math.max(r.left,.5));dropItem(l,lv);lootBox(l,lv>=3?.15:0);enter(a,X)}
-  else{m.hp=Math.max(1,Math.round(m.hp-A*.5));if(l.human)log(`${monName(m.lv,m.min)} 사냥에 실패했어요. 몬스터 체력이 ${m.hp}로 줄었어요.`);lose(.6)}
+  else{m.hp=Math.max(1,Math.round(m.hp-A*.5));if(l.human)log(`${monName(m)} 사냥에 실패했어요. 몬스터 체력이 ${m.hp}로 줄었어요.`);lose(.6)}
   return}
  if(hz.k==='tower'){const w=hz.tw,o=hz.o,r=fight(A*(a.type==='k'||a.type==='E'?2:1),e.D);if(r.win){t.tower=null;gainXp(l,20+w.lv*15);l.gold+=10*w.lv;lose(.15);if(l.human||o.human)log(`💥 ${ln(l)}이(가) ${ln(o)}의 ${w.lv}단계 타워를 부쉈어요.`,1);if(op)op.win=true}else{w.hp=Math.max(1,Math.round(w.hp-A*.5));lose(.35);if(l.human||o.human)log(`🗼 ${ln(l)}의 공격을 ${ln(o)}의 타워가 버텼어요 (남은 내구 ${w.hp}).`,o.human)}return}
  if(hz.k==='army'){const b=hz.b,o=L[b.lord],r=fight(A,e.D);
@@ -596,7 +630,7 @@ function autoShoot(a){const l=L[a.lord];let tg=null;for(const b of G.A){if(b.dea
 // ── 가문 작전: 가문원들이 서로 자리를 나눠 맡고 같은 턴에 동시에 친다 ──
 const ROLE={s:'창으로 길을 막을게',c:'옆으로 돌아서 칠게',a:'뒤에서 활로 받칠게',k:'투석기로 성벽을 부술게',I:'정면을 맡을게',K:'기사단으로 돌격할게',L:'멀리서 장궁으로 쏠게',M:'말 타고 돌며 쏠게',E:'공병으로 성문을 뚫을게',R:'다친 부대를 고칠게',B:'노포로 기병을 막을게',P:'성기사단이 앞장설게',H:'뒤에서 치료할게',D:'노래로 사기를 올릴게',X:'적에게 저주를 걸게'};
 function ring(X,r){const d=bfs([X],()=>true,r);return T.filter(t=>d[t.id]===r).map(t=>t.id)}
-function tgtName(X,l){const hz=hostile(l,X);if(!hz)return'그 칸';if(hz.k==='castle')return`${hz.o.name}의 성`;if(hz.k==='army')return`${L[hz.b.lord].name}의 ${UT[hz.b.type].n}`;if(hz.k==='mon')return`${monName(hz.m.lv,hz.m.min)}(${hz.m.lv}단계)`;if(hz.k==='tower')return`${hz.o.name}의 타워`;return'마신'}
+function tgtName(X,l){const hz=hostile(l,X);if(!hz)return'그 칸';if(hz.k==='castle')return`${hz.o.name}의 성`;if(hz.k==='army')return`${L[hz.b.lord].name}의 ${UT[hz.b.type].n}`;if(hz.k==='mon')return`${monName(hz.m)}(${hz.m.lv}단계)`;if(hz.k==='tower')return`${hz.o.name}의 타워`;return'마신'}
 function pathD(a){const h=L[a.lord].h;return bfs([a.tile],n=>passable(n)||OCC[n]&&L[OCC[n].lord].h===h)}
 function slotFor(op,a,res){const d=pathD(a);const pref=rng(a.type)?[2,1]:[1,2];
  for(const r of pref){const c=ring(op.X,r).filter(n=>(passable(n)||OCC[n]===a)&&!res.has(n)&&d[n]<1e9).sort((p,q)=>d[p]-d[q]);if(c.length)return c[0]}return-1}
@@ -698,7 +732,7 @@ function awaken(){
  L.forEach(l=>{l.swords=0;l.shield=0});T.forEach(t=>{t.sword=false;t.hid=false});
  const cand=shuffle(T.filter(t=>t.kind==='plain'&&t.lord<0&&!t.ash&&!OCC[t.id]));
  const sw=[];for(const t of cand){if(sw.length>=9)break;if(sw.every(s=>hd(s,t)>=4)){t.sword=true;t.mon=null;sw.push(t)}}
- T.forEach(t=>{if(t.mon){const lv=clamp(t.mon.lv+3,4,18);t.mon={lv,min:true,hp:monPow(lv),max:monPow(lv)}}});
+ T.forEach(t=>{if(t.mon){const lv=clamp(t.mon.lv+3,4,18);t.mon=mkMon(lv,true)}});
  log('🔥 아홉 자루의 검이 한 가문에 모이는 순간 봉인이 풀렸어요. 열 번째 문장, 마신이 깨어났어요! 검은 다시 지도에 흩어졌어요.',1);
  showAwaken();
 }
@@ -736,7 +770,7 @@ function tick(force){
   if(l.shield>0)l.shield--;if(l.swords>0)l.shield=0;
  });
  G.caps.forEach(id=>{const t=T[id];t.g=Math.min(700,t.g+2)});
- T.forEach(t=>{if(t.mon&&t.mon.hp<t.mon.max)t.mon.hp=Math.min(t.mon.max,t.mon.hp+Math.ceil(t.mon.max*.02))});
+ T.forEach(t=>{if(t.mon&&t.mon.hp<t.mon.max)t.mon.hp=Math.min(t.mon.max,t.mon.hp+Math.ceil(t.mon.max*(.02+(t.brawl?monT(t.mon).regen||0:0))))});
  for(let k=0;k<3;k++){const t=pick(T);if(t.lord<0&&!t.mon&&!t.ash&&!OCC[t.id]&&t.kind!=='capital'&&t.kind!=='castle'&&Math.random()<.6)spawnMon(t,G.act===2&&Math.random()<.5)}
  L.forEach(l=>{if(!l.alive&&!l.human&&Math.random()<.04){rebuild(l,l.h);log(`🔥 무너졌던 ${ln(l)}이(가) 잿더미 위에 성을 다시 세웠어요.`)}});
  L.forEach(l=>{if(l.human||!l.alive)return;
@@ -776,7 +810,7 @@ function tileSvg(t){
  if(t.kind==='capital')s+=`<image href="${IMG[H[t.h].k]}" x="${t.x-15}" y="${t.y-15}" width="30" height="30" clip-path="url(#cc)"/>`;
  if(t.kind==='castle'){const l=L[t.lord];if(l.human)s+=`<polygon points="${hexPts(t.x,t.y,SZ+1)}" fill="#ffd25e" stroke="#fff" stroke-width="3"/><circle cx="${t.x}" cy="${t.y}" r="26" fill="none" stroke="#ffd25e" stroke-width="5"><animate attributeName="r" values="24;31;24" dur="1.6s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="1;.35;1" dur="1.6s" repeatCount="indefinite"/></circle><path d="M${t.x} ${t.y-48} v18" stroke="#ffd25e" stroke-width="2"/><path d="M${t.x} ${t.y-48} h16 l-5 5 l5 5 h-16z" fill="#ffd25e"/><text class="lbl" x="${t.x}" y="${t.y-34}" style="font-size:12px;fill:#ffd25e">★ 내 성</text>`;s+=`<rect x="${t.x-14}" y="${t.y-14}" width="28" height="28" rx="6" fill="#1b1522" stroke="${l.human?'#ffd25e':H[l.h].c}" stroke-width="${l.human?3:2}"/><image href="${IMG[H[l.h].k]}" x="${t.x-11}" y="${t.y-12}" width="22" height="22" clip-path="url(#cc)"/><text class="lbl" x="${t.x}" y="${t.y+14}">🏰${gsum(l)}</text>`;if(!l.human&&l.h===me.h)s+=`<circle cx="${t.x}" cy="${t.y}" r="18" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 2"/><text class="lbl" x="${t.x}" y="${t.y-20}" style="font-size:10px">🤝 ${l.name}</text>`;if(l.swords>0)s+=`<circle cx="${t.x}" cy="${t.y}" r="21" fill="none" stroke="#ffd25e" stroke-width="2" opacity=".8"/><text class="lbl" x="${t.x}" y="${t.y-19}" style="font-size:11px;fill:#ffd25e">🗡️${l.swords}</text>`;if(l.shield>0)s+=`<circle cx="${t.x}" cy="${t.y}" r="18" fill="none" stroke="#8fd3ff" stroke-width="1.5" stroke-dasharray="3 2"/>`}
  if(t.tower){const w=t.tower,c=H[L[w.lord].h].c,mine=w.lord===me.id;s+=w.fort?`<circle cx="${t.x}" cy="${t.y}" r="${SZ-6}" fill="${c}" opacity=".35" stroke="${mine?'#ffd25e':'#fff8'}" stroke-width="2"/><text class="emo" x="${t.x}" y="${t.y-1}" font-size="20">🏯</text>`:`<g opacity="${twOn(w)?1:.5}">`+towerSvg(t.x,t.y,c,w.lv,mine)+'</g>';if(twBusy(w))s+=`<text class="emo" x="${t.x+10}" y="${t.y-12}" font-size="11">🔨</text><text class="lbl" x="${t.x+10}" y="${t.y-2}" style="font-size:7px">${(w.bld>G.tick?w.bld:w.up.end)-G.tick}턴</text>`;if(w.hp<twHp(w.lv))s+=`<rect x="${t.x-10}" y="${t.y+15}" width="20" height="3" fill="#0008"/><rect x="${t.x-10}" y="${t.y+15}" width="${20*w.hp/twHp(w.lv)}" height="3" fill="#5fd16b"/>`}
- if(t.mon&&!t.ash){const bk=t.brawl?armiesAt(t.id).length:0,ps=bk?PSLOT(bk+1,bk):[0,0],mx=t.x+ps[0],my=t.y+ps[1];s+=bk?`<text class="emo" x="${mx}" y="${my-2}" font-size="10">${monEmo(t.mon.lv,t.mon.min)}</text><text class="lbl" x="${mx}" y="${my+8}" style="font-size:7px">${t.mon.lv}단계</text>`:`<text class="emo" x="${t.x}" y="${t.y-3}">${monEmo(t.mon.lv,t.mon.min)}</text><text class="lbl" x="${t.x}" y="${t.y+11}">${t.mon.lv}</text>`;if(t.mon.hp<t.mon.max)s+=`<rect x="${t.x-10}" y="${t.y+16}" width="20" height="3" fill="#000"/><rect x="${t.x-10}" y="${t.y+16}" width="${20*t.mon.hp/t.mon.max}" height="3" fill="#e14"/>`}
+ if(t.mon&&!t.ash){const bk=t.brawl?armiesAt(t.id).length:0,ps=bk?PSLOT(bk+1,bk):[0,0],mx=t.x+ps[0],my=t.y+ps[1];{const df=monDiff(t.mon);if(df&&!bk)s+=`<circle cx="${t.x}" cy="${t.y+1}" r="${SZ*.62}" fill="none" stroke="${df.c}" stroke-width="2" opacity=".85"/>`;if(t.mon.el)s+=`<text class="emo" x="${t.x+11}" y="${t.y-11}" font-size="9">${t.mon.el>1?'👑':'⭐'}</text>`}s+=bk?`<text class="emo" x="${mx}" y="${my-2}" font-size="10">${monEmo(t.mon)}</text><text class="lbl" x="${mx}" y="${my+8}" style="font-size:7px">${t.mon.lv}단계</text>`:`<text class="emo" x="${t.x}" y="${t.y-3}">${monEmo(t.mon)}</text><text class="lbl" x="${t.x}" y="${t.y+11}">${t.mon.lv}</text>`;if(t.mon.hp<t.mon.max)s+=`<rect x="${t.x-10}" y="${t.y+16}" width="20" height="3" fill="#000"/><rect x="${t.x-10}" y="${t.y+16}" width="${20*t.mon.hp/t.mon.max}" height="3" fill="#e14"/>`}
  if(t.hid&&G.hint&&G.hint.has(t.id))s+=`<text class="emo" x="${t.x+11}" y="${t.y-11}" font-size="11">✨</text>`;
  if(t.sword)s+=`<text class="emo" x="${t.x+9}" y="${t.y-9}" font-size="12">🗡️</text>`;
  if(G.demon&&G.demon.tile===t.id)s+=`<circle cx="${t.x}" cy="${t.y}" r="19" fill="#ff3b2f55"/><image href="${IMG.demon}" x="${t.x-17}" y="${t.y-17}" width="34" height="34" clip-path="url(#cc)"/>`;
@@ -792,7 +826,7 @@ function piecesSvg(){const me=L[G.me];let s='',ln2='';
  const stk={};G.A.forEach(a=>{if(!a.dead)(stk[a.tile]=stk[a.tile]||[]).push(a)});
  Object.entries(stk).forEach(([X,as])=>{const t=T[X];if(as.length>1||t.brawl&&t.mon){const hs=new Set(as.map(a=>L[a.lord].h));if(hs.size>1||t.mon)s+=`<polygon points="${hexPts(t.x,t.y,SZ-2)}" fill="none" stroke="#ff4d3d" stroke-width="2.5" stroke-dasharray="4 3"><animate attributeName="stroke-dashoffset" values="0;14" dur="1s" repeatCount="indefinite"/></polygon><text class="lbl" x="${t.x}" y="${t.y-SZ+3}" style="font-size:8px;fill:${t.peace?'#cfe5ff':'#ff8a7a'}">${t.peace?'🤝대치':'⚔️난전'}</text>`}});
  G.A.forEach(a=>{if(a.dead)return;const l=L[a.lord],t0=T[a.tile];const mine=a.lord===me.id,ally=l.h===me.h;const sk=stk[a.tile],ci=sk.indexOf(a),cn=sk.length+(t0.mon?1:0),sc=cn>2?.55:cn>1?.7:1;const ps=PSLOT(cn,ci);const t=cn>1?{x:t0.x+ps[0],y:t0.y+ps[1]}:t0;
-  if(a.ord&&ally){const g=T[a.ord.to];ln2+=`<line x1="${t.x}" y1="${t.y}" x2="${g.x}" y2="${g.y}" stroke="${mine?'#ffd25e':mix(H[l.h].c,'#ffffff',.5)}" stroke-width="${mine?2.5:1.8}" stroke-dasharray="${a.ord.k==='atk'?'2 0':'5 4'}" opacity=".85" marker-end="url(#ar)"/>`}
+  if(a.ord&&ally){const g=T[a.ord.to];ln2+=`<line x1="${t.x}" y1="${t.y}" x2="${g.x}" y2="${g.y}" stroke="${mine?'#ffd25e':mix(H[l.h].c,'#ffffff',.5)}" stroke-width="${mine?2.5:1.8}" stroke-dasharray="${a.ord.k==='atk'?'2 0':'5 4'}" opacity=".85" marker-end="url(#ar)"/>`;if(mine&&a.ord.k==='atk')ln2+=`<circle class="tgtp" cx="${g.x}" cy="${g.y}" r="${SZ*.8}" fill="none" stroke="#ff4d4d" stroke-width="3"/><text class="emo tgtp" x="${g.x+12}" y="${g.y-12}" font-size="13">🎯</text>`}
   const d3=typeof P3!=='undefined'&&P3.on&&P3.ok,bd=mine?'#ffd25e':ally?'#ffffff':'#1a1a1a';if(d3)G.p3.push({x:t.x,y:t.y,sh:PSH[a.type]||'p',c:H[l.h].c,bd,sc,rot:(a.id*1.7)%1-.5});
   if(cn>1){s+=`<g class="pc">`+(d3?'':pieceSvg(t.x,t.y,PSH[a.type]||'p',H[l.h].c,mine?'#ffd25e':ally?'#ffffff':'#111',mine?2:ally?1.3:1,sc))+`<text class="lbl" x="${t.x}" y="${t.y+9}" style="font-size:7px">${a.n}</text></g>`;return}
   s+=`<g class="pc">`+(d3?'':pieceSvg(t.x,t.y,PSH[a.type]||'p',H[l.h].c,mine?'#ffd25e':ally?'#ffffff':'#111',mine?2:ally?1.3:1));
@@ -832,14 +866,14 @@ function renderSel(){
  const o=owner(t);let title,desc='',btn='';
  const ar=OCC[t.id];
  if(G.demon&&G.demon.tile===t.id){title='🔥 마신';desc=`체력 ${G.demon.hp}`}
- else if(armiesAt(t.id).length>1||t.brawl&&ar){const as=armiesAt(t.id);title=`⚔️ ${t.mon?'난전 · '+monName(t.mon.lv,t.mon.min)+' '+t.mon.lv+'단계 (체력 '+t.mon.hp+')':as.length>1&&new Set(as.map(a=>L[a.lord].h)).size>1?'난전':'함께 있는 부대'}`;desc=as.map(a=>`<span style="color:${H[L[a.lord].h].c}">■</span> ${L[a.lord].name}의 ${UT[a.type].ic}${UT[a.type].n} ${a.n}명`).join('<br>')+'<br><span class="mut">한 칸에 최대 5부대. 매 턴 서로(와 몬스터) 싸워요. 몬스터는 가장 큰 피해를 준 영주가 잡은 걸로 쳐요.</span>'}
+ else if(armiesAt(t.id).length>1||t.brawl&&ar){const as=armiesAt(t.id);title=`⚔️ ${t.mon?'난전 · '+monName(t.mon)+' '+t.mon.lv+'단계 (체력 '+t.mon.hp+')':as.length>1&&new Set(as.map(a=>L[a.lord].h)).size>1?'난전':'함께 있는 부대'}`;desc=as.map(a=>`<span style="color:${H[L[a.lord].h].c}">■</span> ${L[a.lord].name}의 ${UT[a.type].ic}${UT[a.type].n} ${a.n}명`).join('<br>')+'<br><span class="mut">한 칸에 최대 5부대. 매 턴 서로(와 몬스터) 싸워요. 몬스터는 가장 큰 피해를 준 영주가 잡은 걸로 쳐요.</span>'}
  else if(ar){const l=L[ar.lord];title=`${UT[ar.type].ic} ${l.name}의 ${UT[ar.type].n} ${ar.n}명${ar.hero?' 👑':''}`;desc=`${H[l.h].n} 가문 · ${UT[ar.type].tip}`}
  else if(t.tower&&t.tower.fort){const w=t.tower,l=L[w.lord];title=`🏯 ${l.name}의 거점 (작은 성)`;desc=`${H[l.h].n} 가문 · 내구 ${w.hp}/${twHp(1)>w.hp?FORT_HP:FORT_HP} · 매 턴 식량 +3·철 +1, 땅 한도 +3, 2칸 안 적 부대 하나를 쏴요. 백성이 ${FORT_T}턴 버텨서 세웠어요.`}
  else if(t.tower){const w=t.tower,l=L[w.lord];title=`🗼 ${l.name}의 방어 타워 ${w.lv}단계`;desc=`${H[l.h].n} 가문 · 내구 ${w.hp}/${twHp(w.lv)} · 매 턴 ${twRng(w.lv)}칸 안 적 부대 하나를 쏴요 (약 ${2+w.lv*3}명). 성 방어 +${w.lv*4}%. 투석기·공병은 타워 칠 때 2배.`}
  else if(t.ash){title='잿더미';desc='마신이 영원히 불태운 땅이에요.'}
  else if(t.kind==='capital'){title=`${H[t.h].n} 본성`;desc='가문의 본거지예요. 공격할 수 없어요.'}
  else if(t.kind==='castle'){const l=L[t.lord];title=`${l.name}의 성 (Lv ${l.lv})`;desc=`${H[l.h].n} 가문 · 수비병 ${UK.filter(k=>l.g[k]).map(k=>UT[k].ic+l.g[k]).join(' ')||'없음'} · 성 방어력 ${castleDef(l)}${l.shield>0&&!l.swords?' · 🛡️ 보호막':''}${l.swords?` · 🗡️ 검 ${l.swords}자루`:''}`}
- else if(t.mon){title=`${monName(t.mon.lv,t.mon.min)} · ${t.mon.lv}단계`;desc=`체력 ${t.mon.hp}/${t.mon.max}. 잡으면 경험치 ${10+t.mon.lv**2*4}, 식량 ${t.mon.lv*25}, 💰${t.mon.lv*6}. 궁병으로 먼저 깎고 여럿이 둘러싸면 쉬워요.`}
+ else if(t.mon){const df=monDiff(t.mon),rw=monRew(t.mon),mt=monT(t.mon);title=`${monEmo(t.mon)} ${monName(t.mon)} · ${t.mon.lv}단계`;desc=`<b style="color:${df.c}">난이도 ${df.n}</b> <span class="mut">(${df.t})</span><br>체력 ${t.mon.hp}/${t.mon.max} · 공격 ${Math.round(monAt(t.mon)*100)}%. ${mt.tip}${t.mon.el?` ${t.mon.el>1?'👑 우두머리: 체력·공격 크게 늘고 보상 3배.':'⭐ 정예: 더 세고 보상 2배.'}`:''}<br>잡으면 경험치 ${rw.xp}, 식량 ${rw.fd}, 철 ${rw.ir}, 💰${rw.gd}.`}
  else if(t.lord>=0){const l=L[t.lord];title=t.lord===me.id?'내 땅':`${l.name}의 땅`;desc=`${H[l.h].n} 가문${t.kind==='mine'?' · 광산(철 +2)':' · 들판(식량 +0.6)'}`}
  else{title=t.kind==='mine'?'빈 광산':'빈 들판';desc='내 땅에 붙은 칸에 부대를 들여보내면 내 땅이 돼요.'}
  {const mineHere=armiesAt(t.id).filter(a=>a.lord===me.id);const foe=armiesAt(t.id).some(a=>L[a.lord].h!==me.h)||t.mon;if(mineHere.length&&foe){const df=mineHere.some(a=>a.stance==='def');btn+=`<div class="pick">${t.peace?'🤝 지금은 서로 치지 않고 대치 중이에요.':'⚔️ 이 칸에서 싸움이 벌어지고 있어요.'} 내 부대: <b>${df?'🛡️ 방어만':'⚔️ 공격 중'}</b><div class="row" style="margin-top:6px">${df?'<button class="pri" id="stA">⚔️ 이 칸의 적 공격하기</button>':(t.mon?'':'<button id="stD">🛡️ 공격 멈추고 버티기</button>')}</div></div>`}}
@@ -854,7 +888,7 @@ function renderSel(){
  if(t.kind==='castle'&&t.lord===me.id)btn+='<div class="row"><button class="pri" id="cdet">🏰 성 자세히 보기</button></div><p class="mut">내 성이에요. 아래 <b>내 부대</b>에서 출진하고, <b>성과 병력 생산</b>에서 계속 병사를 뽑아요.</p>';
  el.innerHTML=`${head}<h3>${title}</h3><p class="mut">${desc}</p>${btn}`;bindSel();
  const mvo=$('#mvonly');if(mvo)mvo.onclick=()=>{sa.op=null;sa.ord={k:'move',to:t.id};toast('🦶 이동만: 들어가서 버텨요');render()};
- const b=$('#go');if(b)b.onclick=()=>{sa.op=null;sa.stance='atk';sa.ord={k:'atk',to:t.id,army:ar&&ar.lord!==me.id?ar.id:null,demon:hz.k==='demon'};render()};
+ const b=$('#go');if(b)b.onclick=()=>{sa.op=null;sa.stance='atk';sa.ord={k:'atk',to:t.id,army:ar&&ar.lord!==me.id?ar.id:null,demon:hz.k==='demon'};toast(`⚔️ 공격 명령 완료! 턴이 넘어가면 ${tgtName(t.id,me)}${T[sa.tile].nb.includes(t.id)||rng(sa.type)>=hdi(sa.tile,t.id)?'을(를) 바로 쳐요':'쪽으로 가서 쳐요'}. 결과는 지도에 글씨로 떠요.`);render()};
  const stA=$('#stA');if(stA)stA.onclick=()=>{armiesAt(t.id).filter(a=>a.lord===me.id).forEach(a=>a.stance='atk');toast('⚔️ 다음 턴부터 공격해요');render()};const stD=$('#stD');if(stD)stD.onclick=()=>{armiesAt(t.id).filter(a=>a.lord===me.id).forEach(a=>a.stance='def');toast('🛡️ 공격을 멈추고 버텨요');render()};
  const mk=$('#mk');if(mk)mk.onclick=()=>{const op=makeOp(me.h,t.id,me);if(op){const e=joinOp(op,me);if(e)toast(e);const n=Object.keys(op.slots).length;if(n<2)chat(L.find(l=>l.h===me.h&&!l.human),'지금은 근처에 갈 부대가 없어… 미안.')}render()};
  const cd=$('#cdet');if(cd)cd.onclick=showCastle;
@@ -1331,7 +1365,7 @@ function popRefresh(){const X=G.pop;const p=$('#pop');if(X==null||!p||!G.started
  if(!sa&&!acts&&hostile(me,X))acts+='<div class="pm">먼저 내 말을 누르면 여기를 칠 수 있어요</div>';
  if(sa&&X===sa.tile)acts+=`<button class="pb" data-pa="home">🏰 성으로 들어가기 <small>${(()=>{const pt=pathTo(sa,L[G.me].castle);return pt?Math.max(1,Math.ceil((pt.length-2)/mvE(sa.type)))+'턴':''})()}</small></button><div class="pm">${UT[sa.type].ic} ${UT[sa.type].n} 고름 · 🦶${mvTxt(sa.type)}<br>파란 칸=이동, 빨간 칸=공격</div>`;
  const as=armiesAt(X),us=as.filter(a=>L[a.lord].h===me.h),them=as.filter(a=>L[a.lord].h!==me.h);const row=a=>{const l=L[a.lord];return`<div class="wr ${a.lord===me.id?'me':''}"><img src="${IMG[H[l.h].k]}" alt=""><span class="wi">${UT[a.type].ic}</span><span>${UT[a.type].n}${a.hero?' 👑':''}<br><small class="mut">${a.lord===me.id?'내 부대':l.name+' · '+H[l.h].n}${a.stance==='def'?' · 🛡️버팀':''}</small></span><b>${a.n}명</b></div>`};
- let who='';if(us.length)who+=`<div class="wg us">🟢 우리 가문 ${us.length}부대</div>`+us.map(row).join('');if(them.length)who+=`<div class="wg them">🔴 적 ${them.length}부대</div>`+them.map(row).join('');if(t.mon&&!t.ash)who+=`<div class="wg them">🔴 몬스터</div><div class="wr"><span class="wi">${monEmo(t.mon.lv,t.mon.min)}</span><span>${monName(t.mon.lv,t.mon.min)} ${t.mon.lv}단계</span><b>체력 ${t.mon.hp}</b></div>`;if(t.kind==='castle'&&t.lord>=0){const o=L[t.lord];who+=`<div class="wg ${o.h===me.h?'us':'them'}">${o.h===me.h?'🟢':'🔴'} 성</div><div class="wr"><img src="${IMG[H[o.h].k]}" alt=""><span>${o.id===me.id?'내 성':o.name+'의 성'} Lv ${o.lv}</span><b>수비 ${gsum(o)}</b></div>`}
+ let who='';if(us.length)who+=`<div class="wg us">🟢 우리 가문 ${us.length}부대</div>`+us.map(row).join('');if(them.length)who+=`<div class="wg them">🔴 적 ${them.length}부대</div>`+them.map(row).join('');if(t.mon&&!t.ash)who+=`<div class="wg them">🔴 몬스터</div><div class="wr"><span class="wi">${monEmo(t.mon)}</span><span>${monName(t.mon)} ${t.mon.lv}단계</span><b>체력 ${t.mon.hp}</b></div>`+(()=>{const d=monDiff(t.mon);return d?`<div class="wr" style="color:${d.c};font-weight:700">난이도 ${d.n} <span class="mut" style="font-weight:400">· ${d.t}</span></div>`:''})();if(t.kind==='castle'&&t.lord>=0){const o=L[t.lord];who+=`<div class="wg ${o.h===me.h?'us':'them'}">${o.h===me.h?'🟢':'🔴'} 성</div><div class="wr"><img src="${IMG[H[o.h].k]}" alt=""><span>${o.id===me.id?'내 성':o.name+'의 성'} Lv ${o.lv}</span><b>수비 ${gsum(o)}</b></div>`}
  p.innerHTML=`<div class="ph"><b>${title}</b></div>${who?`<div class="who">${who}</div>`:''}${odds?`<div class="pm">${sel.querySelector('.chance').parentNode.innerHTML}</div>`:''}<div class="pa">${acts}<button class="pb" data-pa="info">ℹ️ 자세히</button></div><div class="cbar"><button class="tiny px">닫기</button></div>`;
  p.hidden=false;popPlace();
  p.querySelector('.px').onclick=popHide;
@@ -1376,4 +1410,30 @@ function renderCiv(){const me=L[G.me];const el=$('#civ');if(!el)return;const cs=
  el.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{const n=b.dataset.cv==='all'?me.pop:5;const a=spawnCiv(me,n);if(!a)return toast('성 둘레에 빈 칸이 없어요.');G.selA=a.id;G.sel=a.tile;render()});
  el.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.sa);G.selA=a.id;G.sel=a.tile;render();scrollToTile(a.tile)});
  el.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.home);goHome(a);render()})}
+
+// 싸움 결과가 눈에 보이게 (Chan 12-20: "공격이 된 건지 안 된 건지 모르겠어")
+// 턴이 넘어갈 때 칸 위에 -숫자, 승리/막힘, 처치 같은 글씨가 떠오름
+const FXQ=[];
+function fxAdd(X,txt,cls){FXQ.push([+X,txt,cls||'info'])}
+function fxSnap(){const s={a:new Map(),mon:{},tw:{}};G.A.forEach(a=>{if(!a.dead)s.a.set(a,{n:a.n,tile:a.tile})});T.forEach(t=>{if(t.mon&&!t.ash)s.mon[t.id]=t.mon.hp;if(t.tower)s.tw[t.id]=t.tower.hp});return s}
+function fxDiff(s0){const me=L[G.me];if(!me)return;const near=new Set(),nb=X=>{near.add(X);T[X].nb.forEach(n=>near.add(n))};
+ s0.a.forEach((v,a)=>{if(a.lord===me.id)nb(v.tile)});G.A.forEach(a=>{if(!a.dead&&a.lord===me.id)nb(a.tile)});if(me.castle!=null)nb(me.castle);
+ s0.a.forEach((v,a)=>{const n1=a.dead?0:a.n,d=v.n-n1;if(d<=0)return;const X=a.dead?v.tile:a.tile,ic=UT[a.type].ic;
+  if(a.lord===me.id)fxAdd(X,`내 ${ic} -${d}${a.dead?' 전멸':''}`,'bad');
+  else if(near.has(X)||near.has(v.tile)){const al=L[a.lord].h===me.h;fxAdd(X,`${al?'우리 편':'적'} ${ic} -${d}${a.dead?' 전멸':''}`,al?'bad2':'good')}});
+ Object.entries(s0.mon).forEach(([X,hp])=>{X=+X;if(!near.has(X))return;const t=T[X];if(!t.mon)fxAdd(X,'🏆 몬스터 처치!','win');else if(t.mon.hp<hp)fxAdd(X,`${monEmo(t.mon)} -${hp-t.mon.hp} (남은 체력 ${t.mon.hp})`,'good')});
+ Object.entries(s0.tw).forEach(([X,hp])=>{X=+X;if(!near.has(X))return;const t=T[X];if(!t.tower)fxAdd(X,'🗼 타워 무너짐!','win');else if(t.tower.hp<hp)fxAdd(X,`🗼 -${hp-t.tower.hp}`,'good')})}
+function fxFlush(){if(!FXQ.length)return;const box=$('#mapbox');if(!box){FXQ.length=0;return}let ly=box.querySelector('#fxl');if(!ly){ly=document.createElement('div');ly.id='fxl';box.appendChild(ly)}
+ const z=G.zoom||1,cnt={},seen=new Set();
+ FXQ.splice(0).forEach(([X,txt,cls])=>{const k=X+txt;if(seen.has(k))return;seen.add(k);const t=T[X];if(!t)return;const i=cnt[X]=(cnt[X]||0)+1;
+  if(i===1){const r=document.createElement('div');r.className='bfxr '+cls;r.style.left=t.x*z+'px';r.style.top=t.y*z+'px';r.style.width=r.style.height=SZ*2.2*z+'px';ly.appendChild(r);setTimeout(()=>r.remove(),1600)}
+  const e=document.createElement('div');e.className='bfx '+cls;e.textContent=txt;e.style.left=t.x*z+'px';e.style.top=(t.y*z-14-(i-1)*26)+'px';e.style.animationDelay=(i-1)*.12+'s';ly.appendChild(e);setTimeout(()=>e.remove(),4400)})}
+// 근접 공격 결과 글씨
+{const _m=melee;melee=function(a,X,hz,charge){const l=L[a.lord],def=hz.b?L[hz.b.lord]:hz.o||null;const mine=l.human,theirs=def&&def.human;
+ const r=_m.apply(this,arguments);if(G.headless||!(mine||theirs)||hz.k==='demon')return r;
+ if(hz.k==='mon'||hz.brawl){fxAdd(X,'⚔️ 싸움 시작!','info');return r}
+ const won=hz.k==='army'?hz.b.dead:hz.k==='tower'?!T[X].tower:hz.k==='castle'?gsum(hz.o)===0:a.tile===X;
+ fxAdd(X,mine?(won?(charge?'🐎 돌격 승리!':'⚔️ 승리!'):'🛡️ 막혔어요!'):(won?'💥 뚫렸어요!':'🛡️ 막아냈어요!'),mine===won?'win':'lose');return r}}
+{const _s=shoot;shoot=function(a,X,hz){const r=_s.apply(this,arguments);if(!G.headless&&L[a.lord].human)fxAdd(X,`${UT[a.type].ic} 명중!`,'info');return r}}
+{const _t=tick;tick=function(){if(G.headless||!L[G.me])return _t.apply(this,arguments);const s0=fxSnap();const r=_t.apply(this,arguments);try{fxDiff(s0)}catch(e){}fxFlush();return r}}
 </script></body></html>
