@@ -1064,7 +1064,9 @@ function setZoom(nz,cx,cy){const b=$('#mapbox'),svg=$('#map');const oz=G.zoom||1
  b.addEventListener('touchend',e=>{if(e.touches.length<2)p=null});
 })();
 $('#map').addEventListener('click',e=>{if(G.dragged&&Date.now()-G.dragged<200)return;const g=e.target.closest('.t');if(!g||!G.started)return;const id=+g.dataset.id;const me=L[G.me];const a=OCC[id];
- if(a&&a.lord===me.id){G.selA=G.selA===a.id?null:a.id;G.sel=id;G.pop=null;render();return}
+ {const sk=armiesAt(id),my=sk.filter(x=>x.lord===me.id);if(my.length){let pk=my[0];
+  if(sk.length>1){const svg=$('#map'),m=svg.getScreenCTM();if(m){const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());const t=T[id],cn=sk.length+(t.mon?1:0);let bd=1e9;my.forEach(x=>{const ps=PSLOT(cn,sk.indexOf(x)),dx=t.x+ps[0]-pt.x,dy=t.y+ps[1]-pt.y,d=dx*dx+dy*dy;if(d<bd){bd=d;pk=x}})}}
+  G.selA=G.selA===pk.id?null:pk.id;G.sel=id;G.pop=null;render();return}}
  const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;
  if(sa){cmdTo(id);return}
  G.sel=id;G.pop=id;render()});
