@@ -206,6 +206,10 @@ body.easy #war,body.easy #gold,body.easy #swords,body.easy .box.more,body.easy .
 .tgtp{animation:tgp 1s ease-in-out infinite}@keyframes tgp{50%{opacity:.35}}
 
 /* C안 정리 (12-21) */
+body[data-vis=B] #map .t.vfar .emo,body[data-vis=B] #map .t.vfar .lbl,body[data-vis=B] #map .t.vfar circle,body[data-vis=B] #map .t.vfar rect{opacity:.22}
+body[data-vis=C] #map .t.vfar .emo,body[data-vis=C] #map .t.vfar .lbl,body[data-vis=C] #map .t.vfar circle,body[data-vis=C] #map .t.vfar rect{display:none}
+body[data-vis=A] #map .t.vmine .emo,body[data-vis=C] #map .t.vmine .emo{opacity:.45}
+body[data-vis=A] #map .lbl,body[data-vis=C] #map .lbl{font-weight:900}
 #top .res>span.gold,#top .res>span.lootb{cursor:pointer}#top .res>span.gold:hover,#top .res>span.lootb:hover{filter:brightness(1.25);outline:1px solid #ffd36b}
 #chatbox{margin-top:10px}#chatlog{max-height:220px;overflow:auto;display:grid;gap:3px;font-size:12.5px;padding:4px 2px}#chatlog .cm{line-height:1.35}#chatlog .cm.me{opacity:.95}#chatf{display:flex;gap:6px;margin-top:6px}#chatf input{flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid #fff3;background:#0006;color:#fff}
 .hpk{margin:8px 0;padding:8px 10px;border:1px solid #ffd25e55;border-radius:10px;background:#ffd25e0d}.hpr{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px}.hpb{padding:4px 9px;font-size:12.5px;min-height:32px}.hpb.on{background:#ffd25e;color:#222;border-color:#ffd25e;font-weight:900}.hpb:disabled{opacity:.45}
@@ -1730,4 +1734,17 @@ function sendSup(a){const me=L[a.lord];const n=Math.min(me.g[a.type],fieldLeft(m
  const ss=supsOf(me);if(ss.length){const bl=el.querySelector('.bl');const h=`<div class="supl" style="margin:6px 0"><div class="mut" style="font-size:12px;margin-bottom:3px">🚚 보급부대 (공격 못 함, 닿으면 합쳐짐)</div>${ss.map(a=>{const b=G.A.find(x=>x.id===a.supTo&&!x.dead);const p=b&&typeof pathTo==='function'?pathTo(a,b.tile):null;
   return`<div class="b ${G.selA===a.id?'on':''}"><div class="bn"><b>🚚 ${UT[a.type].ic} ${UT[a.type].n} ${a.n}명</b><small>${b?`→ ${UT[b.type].n} ${b.n}명 부대${p?` · 약 ${Math.max(1,Math.ceil((p.length-2)/mvE(a.type)))}턴`:''}`:'따라갈 부대가 없어 성으로 돌아가요'}</small></div><div class="bb"><button data-sa="${a.id}">고르기</button></div></div>`}).join('')}</div>`;
   if(bl)bl.insertAdjacentHTML('afterend',h);el.querySelectorAll('.supl [data-sa]').forEach(b=>b.onclick=()=>{G.selA=+b.dataset.sa;const a=G.A.find(x=>x.id===G.selA);if(a)G.sel=a.tile;render()})}}catch(e){console.error(e)}return r}}
+
+// 👁️ 화면 잘 보이게 (Chan 12-21 "시인성이 떨어져"): 시안 모드 G.vis = '0'(지금) | 'A' 어두운 지도 | 'B' 먼 몬스터 흐리게 | 'C' 둘 다
+let VIS_NEAR=null,VIS_K='';
+function visNear(){const me=L[G.me];const k=G.tick+':'+G.A.length+':'+(me&&me.castle);if(VIS_NEAR&&VIS_K===k)return VIS_NEAR;VIS_K=k;
+ const src=[me.castle,...G.A.filter(a=>!a.dead&&L[a.lord].h===me.h&&a.lord===me.id).map(a=>a.tile)];VIS_NEAR=bfs(src,()=>true,4);return VIS_NEAR}
+const visDark=c=>mix(c,'#1a1e27',.62);
+{const _ts=tileSvg;tileSvg=function(t){let s=_ts.apply(this,arguments);const v=G.vis||'0';if(v==='0')return s;try{
+ if((v==='A'||v==='C')&&t.lord<0&&t.kind!=='capital')s=s.replace(/(<polygon class="hx"[^>]*fill=")(#[0-9a-fA-F]{6})/,(m,a,c)=>a+visDark(c));
+ if((v==='B'||v==='C')&&t.mon&&!t.ash){const d=visNear()[t.id];if(!(d<=4))s=s.replace('<g class="t"','<g class="t vfar"')}
+ if((v==='A'||v==='C')&&t.kind==='mine')s=s.replace('<g class="t"','<g class="t vmine"');
+ }catch(e){}return s}}
+function setVis(v){G.vis=v;try{localStorage.setItem('9swords-vis',v)}catch(e){}document.body.dataset.vis=v;render()}
+try{G.vis=localStorage.getItem('9swords-vis')||'A'}catch(e){G.vis='A'}document.body.dataset.vis=G.vis;
 </script></body></html>
