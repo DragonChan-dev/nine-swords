@@ -1597,4 +1597,22 @@ function hGain(l,x){const h=hInit(l);if(!h||x<=0)return;h.hx+=x;let up=0;while(h
 const hCurseRes=l=>{const h=l&&l.hero;const p=h&&h.st?h.st.agi:0;return .8*p/(p+100)};
 {const _s=shoot;shoot=function(a,X,hz,mf){const b=hz&&hz.k==='army'?hz.b:null,c0=b?b.curse:null;const r=_s.apply(this,arguments);
  try{if(b&&!b.dead&&b.curse!==c0&&Math.random()<hCurseRes(L[b.lord])){b.curse=c0;if(L[b.lord].human)log(`🏃 민첩 덕분에 내 ${UT[b.type].n}이 저주를 막아냈어요!`,1);if(L[a.lord].human)log(`🔮 상대 ${UT[b.type].n}이 저주를 막아냈어요.`)}}catch(e){}return r}}
+
+// 🗼 타워는 🏗️ 건물 탭에서 짓기 (Chan 12-21: 칸 메뉴가 안 떠서 버튼이 안 보임)
+{const _rs=rangeSvg;rangeSvg=function(){let s=_rs.apply(this,arguments);try{if(G.twPick){const me=L[G.me];T.forEach(t=>{if(canTower(me,t))s+=`<polygon points="${hexPts(t.x,t.y,SZ-3)}" fill="#ffd25e33" stroke="#ffd25e" stroke-width="2.5" stroke-dasharray="5 3" pointer-events="none"/><text x="${t.x}" y="${t.y+4}" font-size="13" text-anchor="middle" pointer-events="none">🗼</text>`})}}catch(e){}return s}}
+$('#mapbox').addEventListener('click',e=>{if(!G.twPick||!G.started)return;const g=e.target.closest&&e.target.closest('.t');if(!g)return;e.stopPropagation();e.preventDefault();const me=L[G.me],id=+g.dataset.id;
+ const err=buildTower(me,id);if(err){toast(err+' (금색 칸을 누르세요 · 우클릭=그만두기)');return}G.twPick=false;toast('🗼 타워 공사 시작! 3턴 뒤 완성돼요');render()},true);
+$('#mapbox').addEventListener('contextmenu',e=>{if(G.twPick){G.twPick=false;toast('타워 짓기를 그만뒀어요');render()}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&G.twPick){G.twPick=false;render()}});
+function towerPart(){const me=L[G.me];if(!me)return'';const tw=towersOf(me),mx=twMaxN(me),c=twCost(1),spots=T.filter(t=>canTower(me,t)).length;
+ const can=tw.length<mx&&me.food>=c.f&&me.iron>=c.i&&me.gold>=c.g&&spots>0;
+ const why=tw.length>=mx?`지금은 ${mx}개까지예요 (성 레벨 5마다 +1)`:spots<=0?'성 2칸 안에 빈 내 땅이 없어요':!can?'자원이 모자라요':'';
+ return`<div id="twpart" style="margin-top:12px"><div class="bh"><h3>🗼 방어 타워</h3><span class="chip">${tw.length}/${mx}개</span></div>
+ <p class="mut" style="font-size:12.5px;margin:2px 0 6px">성 2칸 안 빈 내 땅에 지어요. 매 턴 가까운 적 부대를 쏘고, 단계마다 성 방어 +4%.</p>
+ ${G.twPick?`<div class="row"><b style="color:#ffd25e">지도에서 금색 🗼 칸을 누르세요</b><button class="tiny" id="twcancel">그만두기</button></div>`:`<button class="pri" id="twpick" ${can?'':'disabled'} title="${why}">🗼 타워 짓기 · 🌾${c.f} ⛓️${c.i} 💰${c.g} · 3턴</button>${why?`<small class="mut" style="display:block;margin-top:4px">${why}</small>`:''}`}
+ <div class="bl" style="margin-top:6px">${tw.map(t=>{const w=t.tower,busy=twBusy(w),nc=twCost(w.lv+1);return`<div class="b"><div class="bn"><b>🗼 ${w.lv}단계${w.bld>G.tick?' (공사 중)':w.up?` → ${w.up.lv}단계 공사 중`:''}</b><small>내구 ${Math.round(w.hp)}/${twHp(w.lv)} · 사거리 ${twRng(w.lv)}칸</small></div><div class="bb"><button data-twv="${t.id}">보기</button>${w.lv<TW_MAX&&!busy?`<button data-twu="${t.id}" title="🌾${nc.f} ⛓️${nc.i} 💰${nc.g}">⬆️ ${w.lv+1}단계</button>`:''}</div></div>`}).join('')}</div></div>`}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{const bb=$('#bldbox');if(bb&&L[G.me]){const old=bb.querySelector('#twpart');if(old)old.remove();bb.insertAdjacentHTML('beforeend',towerPart());const me=L[G.me];
+ const pk=$('#twpick');if(pk)pk.onclick=()=>{G.twPick=true;G.selA=null;popHide();toast('지도에서 금색 🗼 칸을 누르세요');render()};const cc=$('#twcancel');if(cc)cc.onclick=()=>{G.twPick=false;render()};
+ bb.querySelectorAll('[data-twv]').forEach(b=>b.onclick=()=>scrollToTile(+b.dataset.twv));
+ bb.querySelectorAll('[data-twu]').forEach(b=>b.onclick=()=>{const e=upTower(me,+b.dataset.twu);toast(e||'⬆️ 타워 올리기 시작!');render()})}}catch(e){console.error(e)}return r}}
 </script></body></html>
