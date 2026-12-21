@@ -475,7 +475,7 @@ function toast(s){const e=$('#toast');e.innerHTML=s;e.classList.add('show');clea
 const owner=t=>t.kind==='capital'?t.h:t.lord>=0?L[t.lord].h:-1;
 const tilesOf=l=>T.filter(t=>t.lord===l.id);
 const plainsOf=l=>T.filter(t=>t.lord===l.id&&t.kind==='plain').length;
-const minesOf=l=>T.filter(t=>t.lord===l.id&&t.kind==='mine').length;
+const civOn=(l,id)=>G.A.some(a=>!a.dead&&a.type==='V'&&a.lord===l.id&&a.tile===id);const workMine=(l,t)=>t.kind==='mine'&&!t.ash&&(t.lord===l.id||t.lord<0&&civOn(l,t.id));const minesOf=l=>T.filter(t=>workMine(l,t)).length;
 const armiesOf=l=>G.A.filter(a=>a.lord===l.id&&!a.dead&&a.type!=='V');
 // 주인공 부상 회복 턴: 성 레벨이 낮을수록 빨리 (Lv1~3 3턴, 4~6 6턴, 7~10 10턴, 11~15 15턴, 16+ 20턴), 루나리스 절반
 const injT=(l,f=1)=>{const v=l.lv<=3?3:l.lv<=6?6:l.lv<=10?10:l.lv<=15?15:20;return Math.max(1,Math.round(v*f*(ek(l)==='h5'?.5:1)))};
@@ -489,6 +489,7 @@ function protect(l){return 100+150*l.b.store}
 const heroHome=l=>heroUp(l)&&!armiesOf(l).some(a=>a.hero);
 const castleDef=o=>Math.round(twDef(o)*ancM(o)*(ek(o)==='h1'?1.05:1)*((UK.reduce((s,k)=>s+o.g[k]*UT[k].d,0))*defM(o)+(heroHome(o)?hSt(o,'def')*4:0)+20+o.b.wall*15)*(warTime()?.6:1));
 const castleOpen=o=>o.swords>0||o.shield<=0;
+const chpMax=o=>200+60*o.lv+80*(o.b.wall||0);function chpOf(o){if(o.chp==null||o.chp>chpMax(o))o.chp=Math.min(o.chp==null?1e9:o.chp,chpMax(o));return o.chp}
 
 // ── 판 위의 말 ──
 const passable=n=>{const t=T[n];return!t.ash&&t.kind!=='capital'&&t.kind!=='castle'&&!OCC[n]&&!t.mon&&!t.tower&&!(G.demon&&G.demon.tile===n)};
@@ -530,7 +531,7 @@ function joinFight(a,X,crew){const t=T[X];const was=armiesAt(X).length;
  if(L[G.me].h&&[...hs].includes(L[G.me].h)||l.human){const others=[...hs].filter(h=>h!==l.h);log(`⚔️ ${ln(l)}의 ${UT[a.type].n}이 ${t.mon?monName(t.mon)+' 칸':'싸움터'}에 뛰어들었어요.${others.length?` ${others.map(hn).join('·')} 가문도 이 칸에 있어요 — 난전!`:''}`,l.human||others.includes(L[G.me].h))}}
 function brawlTick(){const tiles=[...new Set(G.A.filter(a=>!a.dead&&T[a.tile].brawl).map(a=>a.tile))];
  T.forEach(t=>{if(t.brawl&&!tiles.includes(t.id))t.brawl=false});
- tiles.forEach(X=>{const t=T[X];let arms=armiesAt(X);const m=t.mon&&!t.ash?t.mon:null;
+ tiles.forEach(X=>{const t=T[X];let arms=armiesAt(X);HX=arms.slice();const m=t.mon&&!t.ash?t.mon:null;
   const hs=[...new Set(arms.map(a=>L[a.lord].h))];const fs=hs.concat(m?['M']:[]);
   const agg=f=>f==='M'||arms.some(a=>L[a.lord].h===f&&a.stance!=='def');const war=(f,g)=>f!==g&&(agg(f)||agg(g));t.peace=fs.length>1&&!fs.some(f=>fs.some(g=>war(f,g)));
   if(fs.length>1&&!t.peace){(G.bt=G.bt||[]).push(X);const atk={},dm={};
@@ -593,7 +594,7 @@ function melee(a,X,hz,charge){(G.bt=G.bt||[]).push(X);
  const l=L[a.lord],t=T[X];
  if(hz.k==='demon'){const d=Math.round(atkVal(a,null)*rf(.6,1)*(1+.5*l.swords)*2.5*(a.type==='P'?3:1));G.demon.hp-=d;l.dmg+=d;a.n=Math.round(a.n*.5);gainXp(l,Math.round(d/20));if(l.human)log(`내 ${UT[a.type].n}이 마신에게 ${d} 피해를 줬어요.`,1);if(a.n<3)kill(a);if(G.demon.hp<=0)end('seal');return}
  if(hz.k==='mon'||hz.brawl){const crew=rng(a.type)?[a]:crewOf(a,X);if(armiesAt(X).length+crew.length>5){if(l.human)toast('그 칸은 부대가 꽉 찼어요 (최대 5).');a.ord=null;return}crew.forEach(c=>c.stance='atk');if(hz.k==='mon'&&t.mon){const m=t.mon;const fs=crew.reduce((x,c)=>x+atkVal(c,'mon')*.05,0);m.dm=m.dm||{};m.dm[l.id]=(m.dm[l.id]||0)+fs;m.hp=Math.max(1,Math.round(m.hp-fs))}joinFight(a,X,crew);return}
- const e=estimate(a,X);let A=e.A*(charge?1.2:1);const op=opOf(l.h,X);const crew=e.crew;crew.forEach(c=>c.acted=G.tick);
+ const e=estimate(a,X);let A=e.A*(charge?1.2:1);const op=opOf(l.h,X);const crew=e.crew;crew.forEach(c=>c.acted=G.tick);HX=[...crew,...(e.sa&&e.sa.who||[])];if(hz.b)HX.push(hz.b);HX.castleOf=hz.k==='castle'?hz.o.id:-1;
  const win=left=>crew.forEach(c=>{if(c!==a)c.n=Math.max(1,Math.round(c.n*Math.max(left,.4)))}),lose=f=>crew.forEach(c=>loss(c,c===a?f:f*.8));const cw=crew.length>1?` (⚔️${crew.length}부대 동시)`:'';
  if(hz.k==='mon'){const m=hz.m,r=fight(A,m.hp);
   if(r.win){const lv=m.lv,xm=(1+heroSt(l,'xp')/100)*(crew.some(c=>c.type==='P')?2:1),lm=1+heroSt(l,'loot')/100;const rw=monRew(m),xp=Math.round(rw.xp*xm),fd=Math.round(rw.fd*lm),ir=Math.round(rw.ir*lm),gd=Math.round(rw.gd*lm);gainXp(l,xp);l.food+=fd;l.iron+=ir;l.gold+=ek(l)==='h7'?Math.round(gd*1.2):gd;
@@ -610,16 +611,24 @@ function melee(a,X,hz,charge){(G.bt=G.bt||[]).push(X);
    enter(a,X)}
   else{b.n=Math.max(1,Math.round(b.n*keep(b,1-Math.min(.5,A/e.D*.35))));gainXp(o,Math.round(a.n*.6*1.5));gainXp(l,5);if(l.human||o.human)log(`${ln(l)}의 ${UT[a.type].n} 공격이 ${ln(o)}에게 막혔어요.${cw}`,o.human);lose(.6)}
   return}
- if(hz.k==='castle'){const o=hz.o,r=fight(A,e.D);
-  if(r.win){sack(l,o,op,crew);a.n=Math.max(1,Math.round(a.n*keep(a,Math.max(r.left,.4))));win(r.left)}
+ if(hz.k==='castle'){const o=hz.o,r=fight(A,e.D);chpOf(o);const dmg=Math.max(1,Math.round(A*(r.win?.5:.12)));o.chp=Math.max(0,o.chp-dmg);o.chit=G.tick;cdmAdd(o,crew,e.sa&&e.sa.who,dmg);(G.bt=G.bt||[]).push(X);if(typeof fxAdd==='function'&&(l.human||o.human))fxAdd(X,`🧱 성벽 -${dmg} (${o.chp}/${chpMax(o)})`,o.human?'bad':'good');
+  if(r.win&&o.chp<=0){sack(l,o,op,crew);o.chp=Math.round(chpMax(o)*.5);a.n=Math.max(1,Math.round(a.n*keep(a,Math.max(r.left,.4))));win(r.left)}
+  else if(r.win){a.n=Math.max(1,Math.round(a.n*keep(a,Math.max(r.left,.5))));const f=.25;UK.forEach(k=>o.g[k]=Math.round(o.g[k]*(1-f)));gainXp(l,10);if(l.human||o.human)log(`🧱 ${ln(l)}의 ${UT[a.type].n}이 ${ln(o)}의 성벽을 부쉈어요 (-${dmg}, 남은 성벽 ${o.chp}/${chpMax(o)}). 성벽이 0이 되면 함락돼요.`,o.human)}
   else{const f=Math.min(.5,A/e.D*.4);gainXp(o,10+Math.round(a.n*.5));gainXp(l,5);UK.forEach(k=>o.g[k]=Math.round(o.g[k]*(1-f)));if(l.human||o.human)log(`${ln(l)}의 ${UT[a.type].n}이 ${ln(o)}의 성을 쳤지만 막혔어요${cw}. 수비병 ${Math.round(f*100)}%가 쓰러졌어요.`,o.human);lose(.55)}}
 }
 const weak=(l,o)=>o.lv<=l.lv-3&&o.lv<l.lv*.6;
-function sack(l,o,op,crew){const p=protect(o),wk=weak(l,o),wm=wk?0:1;const fl=Math.round(Math.max(0,o.food-p)*.3*wm),ir=Math.round(Math.max(0,o.iron-p)*.3*wm),gd=Math.round(Math.max(0,o.gold-50)*.3*wm);o.food-=fl;o.iron-=ir;o.gold-=gd;l.food+=fl;l.iron+=ir;l.gold+=Math.round((gd+30*wm)*(ek(l)==='h7'?1.2:1));
+// 성 함락 공 나누기 (Chan 12-21): 성벽을 깎은 영주끼리 깎은 비율대로 약탈·경험치를 나눔
+function cdmAdd(o,crew,sup,dmg){if(!dmg)return;o.cdm=o.cdm||{};const ws=[...(crew||[]).map(c=>[c.lord,atkVal(c,'castle')]),...(sup||[]).map(c=>[c.lord,atkVal(c,'castle')*.25])].filter(x=>L[x[0]]&&L[x[0]].id!==o.id);const tot=ws.reduce((s,x)=>s+x[1],0)||1;ws.forEach(([id,w])=>o.cdm[id]=(o.cdm[id]||0)+dmg*w/tot)}
+function cShares(o,l){const d=o.cdm||{};let ps=Object.entries(d).filter(([id,v])=>v>0&&L[+id]&&L[+id].alive!==false).map(([id,v])=>[L[+id],v]);if(!ps.some(x=>x[0]===l))ps.push([l,Math.max(1,ps.reduce((s,x)=>s+x[1],0)*.1)]);const tot=ps.reduce((s,x)=>s+x[1],0);return ps.map(([x,v])=>[x,v/tot]).sort((a,b)=>b[1]-a[1])}
+function sack(l,o,op,crew){const p=protect(o),wk=weak(l,o),wm=wk?0:1;const fl=Math.round(Math.max(0,o.food-p)*.3*wm),ir=Math.round(Math.max(0,o.iron-p)*.3*wm),gd=Math.round(Math.max(0,o.gold-50)*.3*wm);o.food-=fl;o.iron-=ir;o.gold-=gd;
+ const SH=cShares(o,l);o.cdm={};const xpB=Math.round((30+o.lv*10)*(warTime()?2:1));
+ SH.forEach(([x,f])=>{const wx=weak(x,o);const m=wx?0:1;x.food+=Math.round(fl*f*m);x.iron+=Math.round(ir*f*m);x.gold+=Math.round((gd+30*wm)*f*m*(ek(x)==='h7'?1.2:1));gainXp(x,Math.max(1,Math.round(xpB*f*(wx?.1:1))));if(!wx&&(x===l||f>=.25))x.loot++;
+  if(x.human&&x!==l)toast(`🔥 ${ln(o)} 성 함락에 ${Math.round(f*100)}% 기여! 몫을 받았어요`)});
+ if(SH.length>1&&SH.some(([x])=>x.human)||o.human&&SH.length>1)log(`⚖️ 함락 공 나누기: ${SH.map(([x,f])=>`${ln(x)} ${Math.round(f*100)}%`).join(' · ')}`,1);
  UK.forEach(k=>o.g[k]=0);if(heroHome(o)){o.hero.inj=injT(o,.6);o.hero.hp=0}o.anc=0;(G.st=G.st||{});const S=G.st;S['s'+l.h]=(S['s'+l.h]||0)+1;S['l'+o.h]=(S['l'+o.h]||0)+1;
  let sw='';if(o.swords>0){o.swords--;l.swords++;l.shield=0;sw=` 🗡️ 검을 빼앗았어요! (${hn(l.h)} ${swordsOf(l.h)}자루)`}
  if(o.swords===0)o.shield=15;
- gainXp(l,Math.round((30+o.lv*10)*(warTime()?2:1)*(wk?.1:1)));if(!wk)l.loot++;if(op)op.win=true;if(!wk)(crew||[]).forEach(c=>{const x=L[c.lord];if(x!==l){gainXp(x,20+o.lv*5);x.gold+=20}});
+ if(op)op.win=true;
  log(`🔥 ${ln(l)}이(가) ${ln(o)}의 성을 무너뜨렸어요! 식량 ${fl}, 철 ${ir}, 💰${gd} 약탈.${wk?' 🐣 약자 사냥이라 전리품·경험치가 거의 없어요.':''}${sw}`,1);
  if(o.human){toast('⚠️ 내 성이 털렸어요! 복수할 수 있어요.');G.revenge={lord:l.id,until:G.tick+90}}
  if(l.human)toast(wk?'🐣 약자 사냥: 성을 털었지만 얻은 게 거의 없어요':'🔥 성을 무너뜨렸어요! 📦 전리품 상자 +1');
@@ -629,7 +638,7 @@ function shoot(a,X,hz,mf){const l=L[a.lord];a.acted=G.tick;(G.bt=G.bt||[]).push(
  if(hz.k==='army'){const b=hz.b;const k=Math.max(1,Math.round(p*umul(a,b.type)*ctr(a.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])/cursed(b)/guarded(b)*hpF(b.type)));b.n-=k;gainXp(l,k);if(a.type==='X'){b.curse=G.tick+3;if(L[b.lord].human)log(`🔮 ${ln(l)}의 저주사가 내 ${UT[b.type].n}에 저주를 걸었어요(3턴 공격·방어 -25%).`)}if(L[b.lord].human&&k>3)log(`${UT[a.type].ic} ${ln(l)}의 ${UT[a.type].n}이 내 ${UT[b.type].n}을 쏴서 ${k}명이 쓰러졌어요.`);if(b.n<3){kill(b,true);if(opOf(l.h,X))opOf(l.h,X).win=true;l.gold+=8}}
  else if(hz.k==='mon'){hz.m.hp=Math.max(1,Math.round(hz.m.hp-p*.5))}
  else if(hz.k==='tower'){hz.tw.hp=Math.max(1,Math.round(hz.tw.hp-p*.3))}
- else if(hz.k==='castle'){const o=hz.o,tot=gsum(o);if(tot>0){const k=Math.min(tot,Math.max(1,Math.round(p*.1/defM(o))));UK.forEach(t=>o.g[t]=Math.max(0,o.g[t]-Math.round(k*o.g[t]/tot)))}}}
+ else if(hz.k==='castle'){const o=hz.o,tot=gsum(o);chpOf(o);o.chp=Math.max(1,o.chp-Math.round(p*.04));o.chit=G.tick;cdmAdd(o,[a],null,Math.round(p*.04));if(tot>0){const k=Math.min(tot,Math.max(1,Math.round(p*.1/defM(o))));UK.forEach(t=>o.g[t]=Math.max(0,o.g[t]-Math.round(k*o.g[t]/tot)))}}}
 const swappable=(n,a)=>{const b=OCC[n];return!T[n].brawl&&!T[a.tile].brawl&&!T[n].mon&&b&&!b.dead&&b!==a&&L[b.lord].h===L[a.lord].h&&(!b.ord||a.op&&b.op===a.op)&&!b.acted};
 function bfsTo(X,a){const h=L[a.lord].h;return bfs([X],n=>passable(n)||n===a.tile||OCC[n]&&L[OCC[n].lord].h===h)}
 function step(a){
@@ -1580,7 +1589,7 @@ function hDisc(l){const h=l&&l.hero;return h&&h.st?1-Math.min(.3,h.st.int*.01):1
 function hGain(l,x){const h=hInit(l);if(!h||x<=0)return;h.hx+=x;let up=0;while(h.hx>=hNeed(h.lv)){h.hx-=hNeed(h.lv);h.lv++;h.sp+=HPT;up++}
  if(!up)return;if(l.human){log(`⭐ 주인공이 <b>${h.lv}레벨</b>이 됐어요! 능력치 포인트 +${HPT*up} (주인공 화면에서 찍어요)`,1);toast(`⭐ 주인공 ${h.lv}레벨! 능력치 포인트 +${HPT*up}`)}
  else while(h.sp>0){h.st[pick(['str','str','agi','int','luk'])]++;h.sp--}}
-{const _g=gainXp;gainXp=function(l,x){const r=_g.apply(this,arguments);try{hGain(l,x)}catch(e){}return r}}
+{const _g=gainXp;gainXp=function(l,x){const r=_g.apply(this,arguments);try{if(hxOK(l))hGain(l,x)}catch(e){}return r}}
 {const _r=renderHero;renderHero=function(){const r=_r.apply(this,arguments);try{const me=L[G.me],el=$('#hero');const h=hInit(me);if(!h||el.hidden)return r;
  const need=hNeed(h.lv),box=document.createElement('div');box.className='hst';
  box.innerHTML=`<div class="hsh"><b>⭐ 주인공 Lv ${h.lv}</b><span class="mut">경험치 ${h.hx}/${need}</span>${h.sp?`<span class="chip hsp">찍을 포인트 ${h.sp}</span>`:''}</div><div class="bar" style="background:#000;height:6px"><i style="width:${Math.round(h.hx/need*100)}%;background:#ffd25e"></i></div>
@@ -1622,7 +1631,7 @@ function towerPart(){const me=L[G.me];if(!me)return'';const tw=towersOf(me),mx=t
 
 // 📈 매 턴 수입 내역 (Chan 12-21): 어디서 얼마나 들어오는지
 {const _a=arrive;arrive=function(a,n){const was=T[n].lord;const r=_a.apply(this,arguments);try{if(T[n].lord===a.lord&&was!==a.lord)T[n].byCiv=a.type==='V'}catch(e){}return r}}
-function incomeOf(l){const lk=1+hStat(l,'loot')/100,fs=fortsOf(l).length,ms=T.filter(t=>t.lord===l.id&&t.kind==='mine'),mc=ms.filter(t=>t.byCiv).length,pl=plainsOf(l);
+function incomeOf(l){const lk=1+hStat(l,'loot')/100,fs=fortsOf(l).length,ms=T.filter(t=>workMine(l,t)),mc=ms.filter(t=>t.byCiv||civOn(l,t.id)).length,pl=plainsOf(l);
  const F=[['기본',4],[`🌾 밭 ${l.b.farm}단계`,3*l.b.farm],[`들판 땅 ${pl}칸`,Math.round(pl*.6)],...(l.cls==='builder'?[['건축가',3]]:[])];
  const I=[['기본',1],[`⛏️ 광산 ${ms.length}개${mc?` (🧑‍🌾${mc})`:''}`,ms.length*2]];
  const fb=F.reduce((s,x)=>s+x[1],0),ib=I.reduce((s,x)=>s+x[1],0);
@@ -1633,7 +1642,7 @@ function incomeHtml(l){const r=incomeOf(l),pct=Math.round((r.lk-1)*1000)/10;cons
  <div class="incg"><div><div class="inh">🌾 식량 +${r.fT}</div>${r.F.map(x=>row(x[0],x[1])).join('')}${pct?row(`🍀 행운 +${pct}%`,Math.round(r.fb*r.lk)-r.fb):''}${r.fs?row(`🏯 거점 ${r.fs}개`,3*r.fs):''}</div>
  <div><div class="inh">⛓️ 철 +${r.iT}</div>${r.I.map(x=>row(x[0],x[1])).join('')}${pct?row(`🍀 행운 +${pct}%`,Math.round(r.ib*r.lk)-r.ib):''}${r.fs?row(`🏯 거점 ${r.fs}개`,r.fs):''}</div>
  <div><div class="inh">💰 골드 +${r.gT.toFixed(1)}</div>${row('3턴마다',Math.round(r.lk))}</div></div>
- <p class="mut" style="font-size:11.5px;margin:6px 0 0">사냥·약탈·땅 먹기 보상은 따로 들어와요. 광산은 내 땅에 붙은 ⛏️ 칸에 백성이나 부대가 들어가면 내 땅이 돼요.</p></div>`}
+ <p class="mut" style="font-size:11.5px;margin:6px 0 0">사냥·약탈·땅 먹기 보상은 따로 들어와요. 광산(⛏️)은 내 땅이거나, 주인 없는 광산에 백성이 서 있으면 철 +2를 캐요. 남의 땅 광산은 안 돼요.</p></div>`}
 {const _r=render;render=function(){const r=_r.apply(this,arguments);try{const me=L[G.me];if(!me||!G.started)return r;const inc=incomeOf(me);
  document.querySelectorAll('#top .res > span').forEach(s=>{const t=s.textContent;let tip=null;
   if(t.includes('🌾'))tip=`식량 매 턴 +${inc.fT}\n`+inc.F.map(x=>`${x[0]} +${x[1]}`).join('\n')+(inc.fs?`\n거점 +${3*inc.fs}`:'');
@@ -1641,6 +1650,8 @@ function incomeHtml(l){const r=incomeOf(l),pct=Math.round((r.lk-1)*1000)/10;cons
   else if(t.includes('💰')&&!t.includes('상자'))tip=`골드 3턴마다 +${Math.round(inc.lk)}`;
   if(tip){s.title=tip+(inc.lk>1?`\n🍀 행운 +${Math.round((inc.lk-1)*1000)/10}% 포함`:'');if(!s.querySelector('.inc')){const k=t.includes('🌾')?inc.fT:t.includes('⛓️')?inc.iT:null;if(k!=null)s.insertAdjacentHTML('beforeend',`<small class="inc">+${k}</small>`)}}});
  const cv=$('#civ');if(cv){const o=cv.querySelector('#incbox');if(o)o.remove();const h=cv.querySelector('h3');(h?h.parentNode===cv?h:h.closest('#civ > *'):null)?.insertAdjacentHTML('afterend',incomeHtml(me))||cv.insertAdjacentHTML('afterbegin',incomeHtml(me))}}catch(e){console.error(e)}return r}}
+// 백성이 일하는 광산 표시 (Chan 12-21): 주인 없는 광산에 백성이 서 있으면 철 +2
+{const _rs=rangeSvg;rangeSvg=function(){let s=_rs.apply(this,arguments);try{const me=L[G.me];if(!me||!G.started)return s;T.forEach(t=>{if(t.kind!=='mine'||!civOn(me,t.id))return;const ok=workMine(me,t);s+=`<text x="${t.x}" y="${t.y-SZ*.62}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${ok?'#8fe3ff':'#ff8a7a'}" stroke="#000" stroke-width="2.5" paint-order="stroke" style="pointer-events:none">${ok?'⛓️+2':'남의 광산'}</text>`})}catch(e){}return s}}
 
 // 👑 주인공이 탈 부대 고르기 (Chan 12-21): 부대 탭 위에 한눈에
 function heroCan(me,to){const cur=armiesOf(me).find(a=>a.hero),from=cur?cur.tile:me.castle;if(!heroUp(me))return'주인공이 부상 중이에요';
@@ -1676,4 +1687,23 @@ function opRally(){const me=L[G.me];if(!me)return;G.ops.forEach(op=>{if(op.done|
 })();
 function chatDraw(){const el=$('#chatlog');if(!el||!G.chat)return;const me=L[G.me];el.innerHTML=G.chat.slice(0,30).slice().reverse().map(c=>{const l=L[c.l];if(!l)return'';return`<div class="cm${l.human?' me':''}"><b style="color:${l.human?'#ffd25e':H[l.h].c}">${l.human?'나':l.name}</b> ${c.s}</div>`}).join('')||'<p class="mut" style="font-size:12px">가문원들이 여기서 작전을 얘기해요.</p>';el.scrollTop=el.scrollHeight}
 {const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(G.started){const n=(G.chat||[]).length+'/'+((G.chat||[])[0]||{}).t;if(chatDraw.k!==n||!$('#chatlog').innerHTML){chatDraw.k=n;chatDraw()}}}catch(e){}return r}}
+
+// 🧱 성벽 내구도 표시 + 회복, 🛡️ 보호막 표시 (Chan 12-21)
+{const _rs=rangeSvg;rangeSvg=function(){let s=_rs.apply(this,arguments);try{const me=L[G.me];L.forEach(o=>{if(!o||o.alive===false||o.castle==null)return;const t=T[o.castle];if(!t||t.kind!=='castle')return;const mx=chpMax(o),v=chpOf(o),w=SZ*1.5,f=v/mx;
+ s+=`<g pointer-events="none" transform="translate(${t.x} ${t.y+SZ*.62})"><rect x="${-w/2-1}" y="-3.5" width="${w+2}" height="7" rx="3" fill="#000b"/><rect x="${-w/2}" y="-2.5" width="${Math.max(0,w*f)}" height="5" rx="2" fill="${f>.6?'#5fd36a':f>.3?'#f2c14e':'#ff4d3d'}"/></g>`;
+ if(o.shield>0&&!o.swords&&o.h!==me.h)s+=`<g pointer-events="none" transform="translate(${t.x+SZ*.55} ${t.y-SZ*.55})"><circle r="9" fill="#1d4f8fdd" stroke="#9cc9ff" stroke-width="1.5"/><text y="3.5" text-anchor="middle" style="font:900 9px sans-serif;fill:#fff">🛡${o.shield}</text></g>`})}catch(e){}return s}}
+{const _t=tick;tick=function(){const r=_t.apply(this,arguments);try{L.forEach(o=>{if(!o||o.alive===false)return;chpOf(o);if(o.chit!==G.tick&&o.chp<chpMax(o))o.chp=Math.min(chpMax(o),o.chp+Math.ceil(chpMax(o)*.05));if(o.cdm&&o.chp>=chpMax(o))o.cdm={}})}catch(e){}return r}}
+// 칸 정보에 성벽·보호막 줄
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{const t=T[G.sel];const sel=$('#sel');if(t&&t.kind==='castle'&&t.lord>=0&&sel){const o=L[t.lord];const h=sel.querySelector('h3');if(h&&!sel.querySelector('.chpl'))h.insertAdjacentHTML('afterend',`<p class="chpl" style="margin:4px 0">🧱 성벽 <b>${chpOf(o)}/${chpMax(o)}</b> · 0이 되면 함락${o.shield>0&&!o.swords?` · <b style="color:#9cc9ff">🛡️ 보호막 ${o.shield}턴 (그동안 공격 못 함)</b>`:''}${(()=>{const d=o.cdm||{},e=Object.entries(d).filter(x=>x[1]>0&&L[+x[0]]);if(!e.length)return'';const tt=e.reduce((s,x)=>s+x[1],0);return`<br><small class="mut">⚖️ 함락 공(깎은 비율대로 나눔): ${e.sort((a,b)=>b[1]-a[1]).slice(0,4).map(([id,v])=>`${ln(L[+id])} ${Math.round(v/tt*100)}%`).join(' · ')}</small>`})()}</p>`)}}catch(e){}return r}}
+
+// 경험치 나누기 (Chan 12-21): 주인공이 탄 부대가 싸운 경험치 = 주인공 + 성, 주인공 없는 부대 = 성만.
+// 주인공이 성에 있을 땐 성을 지킨 싸움(성벽 공방) 경험치를 주인공도 받음. 건물·작전 보상 등은 성만.
+var HX=null;
+function heroInCastle(l){return !G.A.some(a=>!a.dead&&a.hero&&a.lord===l.id)}
+function hxOK(l){if(!HX||!l)return false;if(HX.some(a=>a&&a.hero&&a.lord===l.id))return true;return HX.castleOf===l.id&&heroInCastle(l)}
+{const w=(f,pre)=>function(){const s=HX;try{if(pre)HX=pre.apply(this,arguments);return f.apply(this,arguments)}finally{HX=s}};
+ melee=w(melee);brawlTick=w(brawlTick);
+ shoot=w(shoot,(a,X,hz)=>{const r=[a];if(hz&&hz.b)r.push(hz.b);r.castleOf=-1;return r});
+ arrive=w(arrive,a=>{const r=[a];r.castleOf=-1;return r});}
+{const _r=renderHero;renderHero=function(){const r=_r.apply(this,arguments);try{const b=document.querySelector('#hero .hst');if(b&&!b.querySelector('.hxn')){const d=document.createElement('div');d.className='mut hxn';d.style.cssText='font-size:11.5px;margin:2px 0 4px';d.textContent='👑 주인공이 탄 부대가 싸워야 주인공 경험치가 올라요 (성 경험치는 모든 부대).';b.insertBefore(d,b.children[1]||null)}}catch(e){}return r}}
 </script></body></html>
