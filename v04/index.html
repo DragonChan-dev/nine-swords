@@ -377,7 +377,7 @@ const enRate=(l,it)=>Math.min(100,EN[it.en]+2*l.b.smith+3*l.fails);
 const tileCap=L=>3+L.lv*2+(typeof fortsOf==='function'&&T?fortsOf(L).length*3:0);
 const troopCap=L=>60+30*L.b.barracks+20*L.lv+heroSt(L,'cap');
 const maxArmies=l=>2+Math.floor(l.lv/5)+Math.floor(((l.b.hq||0)+1)/2);
-const fieldCap=l=>60+40*(l.b.hq||0);const fieldN=l=>armiesOf(l).reduce((s,a)=>s+a.n,0);const fieldLeft=l=>Math.max(0,fieldCap(l)-fieldN(l));
+const fieldCap=l=>60+40*(l.b.hq||0);const fieldN=l=>G.A.filter(a=>a.lord===l.id&&!a.dead&&a.type!=='V').reduce((s,a)=>s+a.n,0);const fieldLeft=l=>Math.max(0,fieldCap(l)-fieldN(l));
 const atkM=L=>1+0.1*L.b.smith+(L.cls==='archer'?.15:0);
 const defM=L=>1+0.15*L.b.wall+(L.cls==='knight'?.15:0);
 const monPow=lv=>8+lv*lv*3;
@@ -476,9 +476,9 @@ const owner=t=>t.kind==='capital'?t.h:t.lord>=0?L[t.lord].h:-1;
 const tilesOf=l=>T.filter(t=>t.lord===l.id);
 const plainsOf=l=>T.filter(t=>t.lord===l.id&&t.kind==='plain').length;
 const civOn=(l,id)=>G.A.some(a=>!a.dead&&a.type==='V'&&a.lord===l.id&&a.tile===id);const workMine=(l,t)=>t.kind==='mine'&&!t.ash&&(t.lord===l.id||t.lord<0&&civOn(l,t.id));const minesOf=l=>T.filter(t=>workMine(l,t)).length;
-const armiesOf=l=>G.A.filter(a=>a.lord===l.id&&!a.dead&&a.type!=='V');
+const armiesOf=l=>G.A.filter(a=>a.lord===l.id&&!a.dead&&a.type!=='V'&&!a.sup);const supsOf=l=>G.A.filter(a=>a.lord===l.id&&!a.dead&&a.sup);
 // 주인공 부상 회복 턴: 성 레벨이 낮을수록 빨리 (Lv1~3 3턴, 4~6 6턴, 7~10 10턴, 11~15 15턴, 16+ 20턴), 루나리스 절반
-const injT=(l,f=1)=>{const v=l.lv<=3?3:l.lv<=6?6:l.lv<=10?10:l.lv<=15?15:20;return Math.max(1,Math.round(v*f*(ek(l)==='h5'?.5:1)))};
+const hRegen=l=>{const h=l.hero,mx=hSt(l,'hp');if(!h)return 0;const home=!G.A.some(a=>!a.dead&&a.hero&&a.lord===l.id);return Math.max(2,Math.round(mx*((home?.1:.05)+(h.cls==='healer'?.03:0))))};const injT=(l,f=1)=>{const v=l.lv<=3?3:l.lv<=6?6:l.lv<=10?10:l.lv<=15?15:20;return Math.max(1,Math.round(v*f*(ek(l)==='h5'?.5:1)))};
 const gsum=l=>UK.reduce((s,k)=>s+l.g[k],0);
 const troops=l=>gsum(l)+armiesOf(l).reduce((s,a)=>s+a.n,0);
 const housePow=h=>L.filter(l=>l.h===h).reduce((s,l)=>s+troops(l),0);
@@ -812,7 +812,7 @@ function tick(force){
  L.forEach(l=>{if(!l.alive)return;
   {const lk=1+hStat(l,'loot')/100;l.food+=Math.round((4+3*l.b.farm+Math.round(plainsOf(l)*.6)+(l.cls==='builder'?3:0))*lk);l.iron+=Math.round((1+minesOf(l)*2)*lk);if(G.tick%3===0)l.gold+=Math.round(lk)}
   produce(l);bTick(l);{const fs=T.filter(t=>t.tower&&t.tower.fort&&t.tower.lord===l.id).length;l.food+=3*fs;l.iron+=fs}
-  if(l.hero){const h=l.hero;if(h.inj>0){h.inj--;if(h.inj===0){h.hp=Math.round(hSt(l,'hp')*.5);if(l.human)log('주인공이 회복해서 다시 싸울 수 있어요.')}}else h.hp=Math.min(hSt(l,'hp'),h.hp+4+(h.cls==='healer'?6:0))}
+  if(l.hero){const h=l.hero;if(h.inj>0){h.inj--;if(h.inj===0){h.hp=Math.round(hSt(l,'hp')*.5);if(l.human)log('주인공이 회복해서 다시 싸울 수 있어요.')}}else h.hp=Math.min(hSt(l,'hp'),h.hp+hRegen(l))}
   if(l.shield>0)l.shield--;if(l.swords>0)l.shield=0;
  });
  G.caps.forEach(id=>{const t=T[id];t.g=Math.min(700,t.g+2)});
@@ -1005,7 +1005,7 @@ function renderHero(){
  const where=armiesOf(me).find(a=>a.hero);
  el.innerHTML=`<h3>${me.name} <span class="mut" style="font-size:14px">${CLS[h.cls][2]} ${CLS[h.cls][0]} · 주인공</span></h3>
  <div class="bar" style="background:#000"><i style="width:${Math.round(h.hp/mx*100)}%;background:${h.inj>0?'#666':'#4fbf5a'}"></i></div>
- <div class="mut">❤️ 체력 ${h.hp}/${mx}${h.inj>0?` · 🤕 부상 (${h.inj}턴 뒤 회복)`:''} · ⚔️ 공격 ${hSt(me,'atk')} · 🛡️ 방어 ${hSt(me,'def')}${ex?' · '+ex:''}</div>
+ <div class="mut">❤️ 체력 ${h.hp}/${mx}${h.inj<=0&&h.hp<mx?` (+${hRegen(me)}/턴)`:''}${h.inj>0?` · 🤕 부상 (${h.inj}턴 뒤 회복)`:''} · ⚔️ 공격 ${hSt(me,'atk')} · 🛡️ 방어 ${hSt(me,'def')}${ex?' · '+ex:''}</div>
  <p class="mut" style="font-size:12px;margin:4px 0 0">주인공은 체스의 왕처럼 말 하나에 탑니다(👑). ${where?`지금 ${UT[where.type].n} 부대와 함께 있어요.`:'지금은 성을 지켜요.'} 함께한 부대 공격 +${hSt(me,'atk')*4}, 성에 있으면 성 방어 +${hSt(me,'def')*4}. 그 부대가 전멸하면 주인공이 쓰러져요.</p>
  <div class="doll"><div class="fig" style="grid-area:fig">${h.face}</div>${slot('ear','귀걸이','💎')}${slot('head','머리','🪖')}${slot('neck','목걸이','📿')}${slot('ring1','반지','💍')}${slot('ring2','반지','💍')}${slot('weapon','무기','🗡️')}${slot('shield','방패','🛡️')}${slot('arms','팔','🧤')}${slot('chest','가슴','🦺')}${slot('legs','다리','👖')}</div>
  <h3 style="font-size:16px;margin-top:10px">🎒 가방 ${h.bag.length}/20</h3>
@@ -1374,7 +1374,7 @@ function rangeSvg(){const me=L[G.me];let s='';
  r.atk.forEach(n=>s+=hpoly(n,'#ff2a2a55','#ff5a4a',{w:2.6,in:2.5}));
  return s}
 // 마우스 올리면 경로·예상 결과
-function hoverSvg(X){const me=L[G.me];const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;if(!sa||X==null||X===sa.tile)return'';const t=T[X];
+function hoverSvg(X){const me=L[G.me];const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;if(!sa||X==null||!T[X]||X===sa.tile)return'';const t=T[X];
  const hz=hostile(me,X);const rg=rng(sa.type);let p=null,txt='',col='#9cc9ff';
  if(hz&&rg&&hz.k!=='demon'&&hdi(sa.tile,X)<=rg)p=[sa.tile,X];else p=pathTo(sa,X);
  if(!p)return`<text class="lbl" x="${t.x}" y="${t.y-SZ+2}" style="font-size:10px;fill:#ff9a9a">갈 수 없음</text>`;
@@ -1523,7 +1523,7 @@ function predict(sa,X){const me=L[sa.lord],hz=hostile(me,X);if(!hz)return null;c
   else{my=Math.round(sa.n*Math.min(.95,.6*hpF(sa.type)));en=b.n-Math.max(1,Math.round(b.n*keep(b,1-Math.min(.5,A/D*.35))))}
   return{txt:`⚔️ ${tag} ${Math.round(A)}:${D}`,sub:`내 -${my} / 적 -${en}${pc>.35&&pc<.75?' (운)':''}`,col}}
  return{txt:`⚔️ ${tag} ${Math.round(A)}:${D}`,sub:hz.k==='castle'?(A>D?'성 함락!':'막힐 듯'):(A>D?'타워 파괴':'막힐 듯'),col}}
-hoverSvg=function(X){const me=L[G.me];const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;if(!sa||X==null||X===sa.tile)return'';const t=T[X];
+hoverSvg=function(X){const me=L[G.me];const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;if(!sa||X==null||!T[X]||X===sa.tile)return'';const t=T[X];
  const no=`<text class="lbl" x="${t.x}" y="${t.y-SZ+2}" style="font-size:10px;fill:#ff9a9a">갈 수 없음</text>`;
  const hz=hostile(me,X),rg=rng(sa.type),mv=UT[sa.type].mv;let p;
  if(hz&&rg&&hz.k!=='demon'){if(hdi(sa.tile,X)<=rg)p=[sa.tile,X];else{const r=reachOf(sa,mv);let best=null;T.forEach(m=>{if(r[m.id]<=mv&&(passFor(m.id,sa)||m.id===sa.tile)&&hdi(m.id,X)<=rg&&(!best||r[m.id]<r[best]))best=m.id});
@@ -1692,4 +1692,34 @@ function hxOK(l){if(!HX||!l)return false;if(HX.some(a=>a&&a.hero&&a.lord===l.id)
  shoot=w(shoot,(a,X,hz)=>{const r=[a];if(hz&&hz.b)r.push(hz.b);r.castleOf=-1;return r});
  arrive=w(arrive,a=>{const r=[a];r.castleOf=-1;return r});}
 {const _r=renderHero;renderHero=function(){const r=_r.apply(this,arguments);try{const b=document.querySelector('#hero .hst');if(b&&!b.querySelector('.hxn')){const d=document.createElement('div');d.className='mut hxn';d.style.cssText='font-size:11.5px;margin:2px 0 4px';d.textContent='👑 주인공이 탄 부대가 싸워야 주인공 경험치가 올라요 (성 경험치는 모든 부대).';b.insertBefore(d,b.children[1]||null)}}catch(e){}return r}}
+
+// 🚚 보급부대 (Chan 12-21): 성의 병사를 실어 고른 부대까지 따라가 닿으면 병사를 합침. 공격은 못 함.
+function supMerge(a){const b=G.A.find(x=>x.id===a.supTo&&!x.dead);if(!b)return false;if(!(a.tile===b.tile||T[a.tile].nb.includes(b.tile)))return false;
+ b.n+=a.n;const l=L[a.lord];a.dead=true;reocc(a.tile);if(l.human){log(`🚚 보급부대가 ${UT[b.type].n} 부대에 병사 ${a.n}명을 합쳤어요 (지금 ${b.n}명).`);toast(`🚚 보급 도착! ${UT[b.type].n} +${a.n}명`)}if(G.selA===a.id)G.selA=null;return true}
+function sendSup(a){const me=L[a.lord];const n=Math.min(me.g[a.type],fieldLeft(me));if(n<=0)return toast(me.g[a.type]?`밖에 나간 병사가 한도(${fieldCap(me)}명)라 더 못 보내요. 🏗️ 지휘소를 올리세요.`:'성에 그 병종 병사가 없어요.');
+ const s=spawnArmy(me,a.type,n,false);if(!s)return toast('성 옆에 빈 칸이 없어 못 보내요.');s.sup=true;s.supTo=a.id;s.stance='def';s.ord={k:'move',to:a.tile,army:a.id};
+ if(!supMerge(s))toast(`🚚 보급부대 ${UT[a.type].n} ${n}명 출발! 부대를 따라가 닿으면 합쳐져요`);render()}
+{const _s=step;step=function(a){if(!a||!a.sup)return _s.apply(this,arguments);if(a.dead||a.acted===G.tick)return;
+ const b=G.A.find(x=>x.id===a.supTo&&!x.dead);if(supMerge(a))return;
+ if(!b){if(!a.ord||a.ord.k!=='move'||a.ord.army)a.ord={k:'move',to:L[a.lord].castle}}else a.ord={k:'move',to:b.tile,army:b.id};
+ const r=_s.apply(this,arguments);if(!a.dead&&b)supMerge(a);return r}}
+{const _m=melee;melee=function(a){if(a&&a.sup){a.ord=null;return}return _m.apply(this,arguments)}}
+{const _sh=shoot;shoot=function(a){if(a&&a.sup)return;return _sh.apply(this,arguments)}}
+{const _c=crewOf;crewOf=function(){return _c.apply(this,arguments).filter((b,i)=>i===0||!b.sup)}}
+{const _su=support;support=function(h,X,ex){const e=Array.isArray(ex)?ex:[ex];return _su.call(this,h,X,[...e,...G.A.filter(b=>b.sup&&!b.dead&&T[X].nb.includes(b.tile))])}}
+{const _d=defVal;defVal=function(b){const v=_d.apply(this,arguments);return b&&b.sup?v*.5:v}}
+{const _ct=cmdTo;cmdTo=function(X){const me=L[G.me];const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;
+ if(sa&&sa.sup){const hz=hostile(me,X);if(hz){toast('🚚 보급부대는 공격할 수 없어요. 내 부대를 누르면 그 부대로 보급을 가요.');return}
+  const b=G.A.find(x=>!x.dead&&!x.sup&&x.lord===me.id&&x.type===sa.type&&x.tile===X);if(b){sa.supTo=b.id;sa.ord={k:'move',to:X,army:b.id};toast(`🚚 ${UT[b.type].n} ${b.n}명 부대로 보급을 가요`);render();return}}
+ return _ct.apply(this,arguments)}}
+// 지도 표시 + 부대 탭 버튼·목록
+{const _rs=rangeSvg;rangeSvg=function(){let s=_rs.apply(this,arguments);try{G.A.forEach(a=>{if(a.dead||!a.sup)return;const t=T[a.tile];s+=`<text x="${t.x+SZ*.42}" y="${t.y-SZ*.38}" font-size="12" style="pointer-events:none">🚚</text>`;
+ const b=a.lord===G.me&&G.A.find(x=>x.id===a.supTo&&!x.dead);if(b){const u=T[b.tile];s+=`<line x1="${t.x}" y1="${t.y}" x2="${u.x}" y2="${u.y}" stroke="#ffd36b" stroke-width="1.6" stroke-dasharray="3 4" opacity=".8" style="pointer-events:none"/>`}})}catch(e){}return s}}
+{const _r=renderArmy;renderArmy=function(){const r=_r.apply(this,arguments);try{const me=L[G.me],el=$('#army');if(!el||!me)return r;
+ el.querySelectorAll('[data-sa]').forEach(bt=>{const a=G.A.find(x=>x.id==bt.dataset.sa);if(!a||a.sup||T[a.tile].nb.includes(me.castle)||!(me.g[a.type]>0))return;const bb=bt.parentNode;if(bb.querySelector('[data-sup]'))return;
+  bb.insertAdjacentHTML('beforeend',(()=>{const k=Math.min(me.g[a.type],fieldLeft(me));return k>0?`<button data-sup="${a.id}" title="성의 같은 병종 병사를 보급부대로 보내요. 이 부대를 따라가 닿으면 합쳐져요 (공격은 못 해요)">🚚 보급 +${k}</button>`:`<button disabled title="밖에 나간 병사가 한도(${fieldCap(me)}명)라 보급을 못 보내요. 🏗️ 지휘소를 올리면 늘어요">🚚 보급 (한도)</button>`})())});
+ el.querySelectorAll('[data-sup]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.sup);if(a)sendSup(a)});
+ const ss=supsOf(me);if(ss.length){const bl=el.querySelector('.bl');const h=`<div class="supl" style="margin:6px 0"><div class="mut" style="font-size:12px;margin-bottom:3px">🚚 보급부대 (공격 못 함, 닿으면 합쳐짐)</div>${ss.map(a=>{const b=G.A.find(x=>x.id===a.supTo&&!x.dead);const p=b&&typeof pathTo==='function'?pathTo(a,b.tile):null;
+  return`<div class="b ${G.selA===a.id?'on':''}"><div class="bn"><b>🚚 ${UT[a.type].ic} ${UT[a.type].n} ${a.n}명</b><small>${b?`→ ${UT[b.type].n} ${b.n}명 부대${p?` · 약 ${Math.max(1,Math.ceil((p.length-2)/mvE(a.type)))}턴`:''}`:'따라갈 부대가 없어 성으로 돌아가요'}</small></div><div class="bb"><button data-sa="${a.id}">고르기</button></div></div>`}).join('')}</div>`;
+  if(bl)bl.insertAdjacentHTML('afterend',h);el.querySelectorAll('.supl [data-sa]').forEach(b=>b.onclick=()=>{G.selA=+b.dataset.sa;const a=G.A.find(x=>x.id===G.selA);if(a)G.sel=a.tile;render()})}}catch(e){console.error(e)}return r}}
 </script></body></html>
