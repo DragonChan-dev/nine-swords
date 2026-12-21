@@ -958,7 +958,7 @@ function renderWar(){const me=L[G.me],el=$('#war');
  el.innerHTML=`<h3>🚩 가문 작전판</h3><p class="mut" style="font-size:13px">가문원 하나하나가 말을 움직여요. 작전이 뜨면 누가 어느 자리를 맡는지 지도에 점선으로 보여요. 빈 자리를 내 말로 채우고, <b>같은 턴에 둘러싸서</b> 치면 이겨요.</p>
  <div class="bl">${ops.map(op=>{const arms=Object.keys(op.slots).map(id=>G.A.find(a=>a.id==id)).filter(Boolean);const left=op.go-G.tick;const mine=arms.some(a=>a.lord===me.id);
   return`<div class="b"><div><b>${op.kind==='atk'?'⚔️':'🛡️'} ${op.kind==='atk'?op.name+' 공격':L[T[op.X].lord]?.name+'의 성 지키기'}</b><small>${op.kind==='atk'?(left>0?`${left}턴 뒤 동시 돌격`:'돌격 중!'):'적 습격 막는 중'} · 지휘 ${L[op.leader].name}${op.rev?' · 😡 복수 +25%':''}</small><small>${arms.map(a=>`${UT[a.type].ic}${L[a.lord].human?'<b>나</b>':L[a.lord].name}`).join(' ')||'아직 아무도 없음'}</small></div>${op.kind==='atk'?`<div style="display:flex;gap:4px"><button data-v="${op.X}">보기</button>${mine?'':`<button data-j="${op.id}">참가</button>`}</div>`:`<button data-v="${op.X}">보기</button>`}</div>`}).join('')||'<p class="mut">지금 진행 중인 작전이 없어요. 적 성·부대·강한 몬스터를 누르고 <b>가문 작전 걸기</b>를 눌러 보세요.</p>'}</div>
- <h3 style="font-size:16px;margin-top:10px">🗨️ 가문 대화</h3><div id="chat">${G.chat.slice(0,10).map(c=>{const l=L[c.l];return`<div><b style="color:${l.human?'#ffd25e':H[l.h].c}">${l.human?'나':l.name}</b> ${c.s}</div>`}).join('')}</div>`;
+ `;
  el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{G.sel=+b.dataset.v;render();scrollToTile(G.sel)});
  el.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const e=joinOp(G.ops.find(o=>o.id==b.dataset.j),me);if(e)toast(e);render()});
 }
