@@ -1433,6 +1433,25 @@ function renderCiv(){const me=L[G.me];const el=$('#civ');if(!el)return;const cs=
  el.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.sa);G.selA=a.id;G.sel=a.tile;render();scrollToTile(a.tile)});
  el.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.home);goHome(a);render()})}
 
+// 원거리에 맞은 몬스터는 쏜 부대에게 달려와 싸움 (Chan 12-21)
+{const _s=shoot;shoot=function(a,X,hz,mf){const r=_s.apply(this,arguments);try{if(hz&&hz.k==='mon'&&hz.m&&!hz.m.guard&&!hz.m.min)hz.m.aggro={a:a.id,t:G.tick}}catch(e){}return r}}
+function monChase(){const moved=new Set();
+ T.forEach(t=>{const m=t.mon;if(!m||!m.aggro||t.ash||moved.has(m))return;const a=G.A.find(x=>x.id===m.aggro.a&&!x.dead);
+  if(!a||G.tick-m.aggro.t>8||hd(t,T[a.tile])>10){m.aggro=null;return}
+  if(t.brawl&&armiesAt(t.id).length)return; // 이미 그 칸에서 싸우는 중
+  let cur=t.id;const sp=MT[m.ty]&&MT[m.ty].sp||2;
+  for(let s=0;s<sp;s++){const tg=a.tile,c=T[cur];
+   if(c.nb.includes(tg)){const tt=T[tg];if(tt.mon||tt.kind==='castle'||tt.kind==='capital'||tt.ash)break;
+    tt.mon=m;if(cur!==t.id)T[cur].mon=null;else t.mon=null;tt.brawl=true;(G.bt=G.bt||[]).push(tg);m.aggro=null;moved.add(m);armiesAt(tg).forEach(c=>{if(c.ord&&c.ord.k!=="home")c.ord=null});
+    if(L[a.lord].human){log(`${monEmo(m)} ${monName(m)}이(가) 화살을 맞고 내 ${UT[a.type].n}에게 달려들었어요! 같은 칸에서 싸움이 시작돼요.`,1);if(typeof fxAdd==='function')fxAdd(tg,`${monEmo(m)} 달려들었어요!`,'bad')}
+    return}
+   const ok=n=>n===tg||passable(n)&&!T[n].sword&&(T[n].kind==='plain'||T[n].kind==='mine');const prev={[cur]:-1},q=[cur];
+   while(q.length&&prev[tg]==null){const u=q.shift();for(const v of T[u].nb)if(prev[v]==null&&ok(v)&&hd(T[v],T[tg])<=12){prev[v]=u;q.push(v)}}
+   if(prev[tg]==null)break;let nx=tg;while(prev[nx]!==cur)nx=prev[nx];if(nx===tg)continue;
+   T[nx].mon=m;T[cur].mon=null;cur=nx}
+  if(cur!==t.id){moved.add(m);if(L[a.lord].human&&typeof fxAdd==='function')fxAdd(cur,`${monEmo(m)} 쫓아와요!`,'bad')}})}
+{const _t=tick;tick=function(){const r=_t.apply(this,arguments);try{if(G.started&&!G.over)monChase()}catch(e){console.error(e)}return r}}
+
 // 싸움 결과가 눈에 보이게 (Chan 12-20: "공격이 된 건지 안 된 건지 모르겠어")
 // 턴이 넘어갈 때 칸 위에 -숫자, 승리/막힘, 처치 같은 글씨가 떠오름
 const FXQ=[];
