@@ -206,6 +206,7 @@ body.easy #war,body.easy #gold,body.easy #swords,body.easy .box.more,body.easy .
 .tgtp{animation:tgp 1s ease-in-out infinite}@keyframes tgp{50%{opacity:.35}}
 
 /* C안 정리 (12-21) */
+.hst{margin:8px 0 6px;padding:8px;border:1px solid #ffd25e55;border-radius:10px;background:#ffd25e0d}.hsh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.hsp{background:#ffd25e;color:#222;font-weight:900}.hsg{display:grid;gap:4px;margin-top:6px}.hsr{display:grid;grid-template-columns:62px 28px 1fr 30px;align-items:center;gap:6px;font-size:13px}.hsr small{font-size:11px}.hsr b{text-align:right}
 #right .anav{gap:4px;padding:6px}#right .anav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));flex-wrap:wrap}#right .anav button{padding:0 2px;font-size:11.5px;letter-spacing:-.3px;min-height:34px;white-space:nowrap;min-width:0;overflow:visible;justify-content:center;text-align:center}
 #right .box.tabhide{display:none!important}.anav button.on{background:#4a3818;border-color:var(--gold);color:#ffe2a0;box-shadow:inset 0 -3px 0 var(--gold)}.anav button.hot:not(.on){background:#2b2236;color:inherit;border-color:var(--line)}
 .anav button .bd{display:inline-block;min-width:16px;margin-left:3px;padding:0 4px;border-radius:8px;background:#c33;color:#fff;font-size:11px;line-height:16px}
@@ -349,11 +350,11 @@ function mkItem(slot,lv,rar){const [a,b]=SLOTSTAT[slot];const st={};const v=(k,m
  return{id:IID++,slot,lv,rar,en:0,name:INAME[slot][Math.min(3,Math.floor(lv/4)+(rar>=2?1:0))],st}}
 const ist=(it,k)=>Math.round((it.st[k]||0)*(1+.1*(it.en||0)));
 const iname=it=>`${it.en?'+'+it.en+' ':''}${it.name}`;
-const heroSt=(l,k)=>{if(!l.hero)return 0;let v=0;Object.values(l.hero.eq).forEach(it=>{if(it)v+=ist(it,k)});return v};
+const heroSt=(l,k)=>{if(!l.hero)return 0;let v=0;Object.values(l.hero.eq).forEach(it=>{if(it)v+=ist(it,k)});return v+hStat(l,k)};
 const BASE={knight:{atk:8,def:10,hp:160},archer:{atk:16,def:4,hp:110},builder:{atk:9,def:6,hp:120},healer:{atk:7,def:6,hp:130}};
-const hSt=(l,k)=>l.hero?BASE[l.hero.cls][k]+heroSt(l,k)+(k==='atk'||k==='def'?Math.floor(l.lv/2):k==='hp'?l.lv*8:0):0;
+const hSt=(l,k)=>l.hero?BASE[l.hero.cls][k]+heroSt(l,k)+(k==='atk'||k==='def'?Math.floor(hLv(l)/2):k==='hp'?hLv(l)*8:0):0;
 const heroUp=l=>l.hero&&l.hero.inj<=0;
-const disc=l=>(l.cls==='builder'?.75:1)*(ek(l)==='h2'?.85:1);
+const disc=l=>(l.cls==='builder'?.75:1)*(ek(l)==='h2'?.85:1)*hDisc(l);
 const salvage=it=>20+it.lv*10*(it.rar+1);
 const istat=it=>Object.keys(it.st).map(k=>`${STATN[k]} +${ist(it,k)}${PCT(k)?'%':''}`).join(', ');
 function rollRar(){const r=Math.random()*100;return r<.1?3:r<7.1?2:r<37.1?1:0} // 전설 0.1%, 영웅 7%, 희귀 30%, 일반 62.9%
@@ -1557,4 +1558,22 @@ setInterval(()=>{if(G.tut==null)return;const h=document.querySelector('#right .t
 
 // 턴 결과 창은 왼쪽 주인공(장비창) 아래에 붙임 (Chan 12-21)
 (()=>{const r=$('#res'),l=$('#left');if(r&&l)l.appendChild(r)})();
+
+// 주인공 레벨 + 능력치 4개 (Chan 12-21): 힘·민첩·지능·행운. 레벨마다 포인트 3.
+const HST=[['str','💪 힘','공격 +1 · 체력 +3'],['agi','🏃 민첩','방어 +1 · 체력 +2'],['int','🧠 지능','경험치 +1% · 건물 비용 -1% (최대 30%)'],['luk','🍀 행운','전리품(식량·철·골드) +2%']];
+const HPT=3,hNeed=lv=>Math.round(40*Math.pow(lv,1.5));
+function hInit(l){const h=l&&l.hero;if(!h)return null;if(h.lv==null){h.lv=1;h.hx=0;h.sp=HPT;h.st={str:0,agi:0,int:0,luk:0}}return h}
+function hLv(l){const h=hInit(l);return h?h.lv:(l?l.lv:1)}
+function hStat(l,k){const h=l&&l.hero;if(!h||!h.st)return 0;const s=h.st;return k==='atk'?s.str:k==='def'?s.agi:k==='hp'?s.str*3+s.agi*2:k==='xp'?s.int:k==='loot'?s.luk*2:0}
+function hDisc(l){const h=l&&l.hero;return h&&h.st?1-Math.min(.3,h.st.int*.01):1}
+function hGain(l,x){const h=hInit(l);if(!h||x<=0)return;h.hx+=x;let up=0;while(h.hx>=hNeed(h.lv)){h.hx-=hNeed(h.lv);h.lv++;h.sp+=HPT;up++}
+ if(!up)return;if(l.human){log(`⭐ 주인공이 <b>${h.lv}레벨</b>이 됐어요! 능력치 포인트 +${HPT*up} (주인공 화면에서 찍어요)`,1);toast(`⭐ 주인공 ${h.lv}레벨! 능력치 포인트 +${HPT*up}`)}
+ else while(h.sp>0){h.st[pick(['str','str','agi','int','luk'])]++;h.sp--}}
+{const _g=gainXp;gainXp=function(l,x){const r=_g.apply(this,arguments);try{hGain(l,x)}catch(e){}return r}}
+{const _r=renderHero;renderHero=function(){const r=_r.apply(this,arguments);try{const me=L[G.me],el=$('#hero');const h=hInit(me);if(!h||el.hidden)return r;
+ const need=hNeed(h.lv),box=document.createElement('div');box.className='hst';
+ box.innerHTML=`<div class="hsh"><b>⭐ 주인공 Lv ${h.lv}</b><span class="mut">경험치 ${h.hx}/${need}</span>${h.sp?`<span class="chip hsp">찍을 포인트 ${h.sp}</span>`:''}</div><div class="bar" style="background:#000;height:6px"><i style="width:${Math.round(h.hx/need*100)}%;background:#ffd25e"></i></div>
+ <div class="hsg">${HST.map(([k,n,d])=>`<div class="hsr" title="${d}"><span>${n}</span><b>${h.st[k]}</b><small class="mut">${d}</small><button class="tiny" data-hs="${k}" ${h.sp?'':'disabled'}>+</button></div>`).join('')}</div>`;
+ const bar=el.querySelector('.bar');(bar?bar.parentNode.insertBefore(box,bar):el.appendChild(box));
+ box.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>{if(h.sp<=0)return;h.st[b.dataset.hs]++;h.sp--;render()})}catch(e){console.error(e)}return r}}
 </script></body></html>
