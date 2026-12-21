@@ -1565,11 +1565,11 @@ setInterval(()=>{if(G.tut==null)return;const h=document.querySelector('#right .t
 (()=>{const r=$('#res'),l=$('#left');if(r&&l)l.appendChild(r)})();
 
 // 주인공 레벨 + 능력치 4개 (Chan 12-21): 힘·민첩·지능·행운. 레벨마다 포인트 3.
-const HST=[['str','💪 힘','공격 +1 · 체력 +3'],['agi','🏃 민첩','방어 +1 · 체력 +2'],['int','🧠 지능','경험치 +1% · 건물 비용 -1% (최대 30%)'],['luk','🍀 행운','전리품(식량·철·골드) +2%']];
+const HST=[['str','💪 힘','공격 +1 · 체력 +3'],['agi','🏃 민첩','방어 +1 · 저주 막기'],['int','🧠 지능','경험치 +1% · 건물 비용 -1% (최대 30%)'],['luk','🍀 행운','전리품(식량·철·골드) +2%']];
 const HPT=3,hNeed=lv=>Math.round(40*Math.pow(lv,1.5));
 function hInit(l){const h=l&&l.hero;if(!h)return null;if(h.lv==null){h.lv=1;h.hx=0;h.sp=HPT;h.st={str:0,agi:0,int:0,luk:0}}return h}
 function hLv(l){const h=hInit(l);return h?h.lv:(l?l.lv:1)}
-function hStat(l,k){const h=l&&l.hero;if(!h||!h.st)return 0;const s=h.st;return k==='atk'?s.str:k==='def'?s.agi:k==='hp'?s.str*3+s.agi*2:k==='xp'?s.int:k==='loot'?s.luk*2:0}
+function hStat(l,k){const h=l&&l.hero;if(!h||!h.st)return 0;const s=h.st;return k==='atk'?s.str:k==='def'?s.agi:k==='hp'?s.str*3:k==='xp'?s.int:k==='loot'?s.luk*2:0}
 function hDisc(l){const h=l&&l.hero;return h&&h.st?1-Math.min(.3,h.st.int*.01):1}
 function hGain(l,x){const h=hInit(l);if(!h||x<=0)return;h.hx+=x;let up=0;while(h.hx>=hNeed(h.lv)){h.hx-=hNeed(h.lv);h.lv++;h.sp+=HPT;up++}
  if(!up)return;if(l.human){log(`⭐ 주인공이 <b>${h.lv}레벨</b>이 됐어요! 능력치 포인트 +${HPT*up} (주인공 화면에서 찍어요)`,1);toast(`⭐ 주인공 ${h.lv}레벨! 능력치 포인트 +${HPT*up}`)}
@@ -1578,7 +1578,7 @@ function hGain(l,x){const h=hInit(l);if(!h||x<=0)return;h.hx+=x;let up=0;while(h
 {const _r=renderHero;renderHero=function(){const r=_r.apply(this,arguments);try{const me=L[G.me],el=$('#hero');const h=hInit(me);if(!h||el.hidden)return r;
  const need=hNeed(h.lv),box=document.createElement('div');box.className='hst';
  box.innerHTML=`<div class="hsh"><b>⭐ 주인공 Lv ${h.lv}</b><span class="mut">경험치 ${h.hx}/${need}</span>${h.sp?`<span class="chip hsp">찍을 포인트 ${h.sp}</span>`:''}</div><div class="bar" style="background:#000;height:6px"><i style="width:${Math.round(h.hx/need*100)}%;background:#ffd25e"></i></div>
- <div class="hsg">${HST.map(([k,n,d])=>`<div class="hsr" title="${d}"><span>${n}</span><b>${h.st[k]}</b><small class="mut">${d}</small><button class="tiny" data-hs="${k}" ${h.sp?'':'disabled'}>+</button></div>`).join('')}</div>`;
+ <div class="hsg">${HST.map(([k,n,d])=>`<div class="hsr" title="${d}"><span>${n}</span><b>${h.st[k]}</b><small class="mut">${d}${k==='agi'?` (지금 ${Math.round(hCurseRes(me)*100)}%)`:''}</small><button class="tiny" data-hs="${k}" ${h.sp?'':'disabled'}>+</button></div>`).join('')}</div>`;
  const bar=el.querySelector('.bar');(bar?bar.parentNode.insertBefore(box,bar):el.appendChild(box));
  box.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>{if(h.sp<=0)return;h.st[b.dataset.hs]++;h.sp--;render()})}catch(e){console.error(e)}return r}}
 // 주인공 창: 📊 능력치 / 🎒 장비 두 화면 중 고른 쪽만 (Chan 12-21)
@@ -1590,4 +1590,9 @@ function hGain(l,x){const h=hInit(l);if(!h||x<=0)return;h.hx+=x;let up=0;while(h
  const nav=document.createElement('div');nav.className='htabs';nav.innerHTML=`<button data-ht="st" class="${cur==='st'?'on':''}">📊 능력치</button><button data-ht="eq" class="${cur==='eq'?'on':''}">🎒 장비</button>`;
  h3.after(nav);nav.after(A);A.after(B);A.hidden=cur!=='st';B.hidden=cur!=='eq';
  nav.querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('9swords-htab',b.dataset.ht)}catch(e){}render()})}catch(e){console.error(e)}return r}}
+
+// 민첩 = 저주 저항 (Chan 12-21): 포인트가 많을수록 막을 확률↑, 갈수록 덜 오름 (최대 90%에 가까워짐)
+const hCurseRes=l=>{const h=l&&l.hero;const p=h&&h.st?h.st.agi:0;return .9*p/(p+30)};
+{const _s=shoot;shoot=function(a,X,hz,mf){const b=hz&&hz.k==='army'?hz.b:null,c0=b?b.curse:null;const r=_s.apply(this,arguments);
+ try{if(b&&!b.dead&&b.curse!==c0&&Math.random()<hCurseRes(L[b.lord])){b.curse=c0;if(L[b.lord].human)log(`🏃 민첩 덕분에 내 ${UT[b.type].n}이 저주를 막아냈어요!`,1);if(L[a.lord].human)log(`🔮 상대 ${UT[b.type].n}이 저주를 막아냈어요.`)}}catch(e){}return r}}
 </script></body></html>
