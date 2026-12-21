@@ -206,6 +206,10 @@ body.easy #war,body.easy #gold,body.easy #swords,body.easy .box.more,body.easy .
 .tgtp{animation:tgp 1s ease-in-out infinite}@keyframes tgp{50%{opacity:.35}}
 
 /* C안 정리 (12-21) */
+#right .anav{gap:4px;padding:6px}#right .anav button{padding:0 7px;font-size:12.5px;min-height:34px}
+#right .box.tabhide{display:none!important}.anav button.on{background:#4a3818;border-color:var(--gold);color:#ffe2a0;box-shadow:inset 0 -3px 0 var(--gold)}.anav button.hot:not(.on){background:#2b2236;color:inherit;border-color:var(--line)}
+.anav button .bd{display:inline-block;min-width:16px;margin-left:3px;padding:0 4px;border-radius:8px;background:#c33;color:#fff;font-size:11px;line-height:16px}
+body.easy .anav [data-j=swords],body.easy .anav [data-j=logbox],body.easy .anav [data-j=hbox]{display:none!important}
 .pl{display:grid;gap:5px;margin-top:8px}.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'n c' 's b';row-gap:3px;gap:6px;align-items:center;background:#2a2135;border:1.5px solid #44385a;border-radius:10px;padding:5px 6px}
 .pr.on{border-color:var(--gold)}.pn{grid-area:n;display:flex;gap:7px;align-items:center;background:none;border:0;padding:0;min-height:0;text-align:left;font-weight:400;color:inherit}.pn .pi{font-size:22px}.pn b{font-size:14.5px}.pn small{display:block;color:var(--mut);font-size:11.5px}
 .pa{font-style:normal;font-size:10.5px;background:var(--gold);color:#221;border-radius:6px;padding:0 5px}.pc{grid-area:c;justify-self:end;font-size:12px;white-space:nowrap}.pc .cc{margin-right:3px}
@@ -238,8 +242,8 @@ body.easy #easyb2{display:flex}
   <div class="box" id="gold"></div>
   <div class="box" id="swords"></div>
   <div class="box" id="demonbox" hidden></div>
-  <div class="box more"><h3>소식</h3><div id="log"></div></div>
-  <div class="box more"><h3>가문</h3><div id="houses" class="mut"></div>
+  <div class="box more" id="logbox"><h3>소식</h3><div id="log"></div></div>
+  <div class="box more" id="hbox"><h3>가문</h3><div id="houses" class="mut"></div>
    <div class="row"><button class="tiny" id="speed">진행: 턴 2분</button><button class="tiny" id="t9">시험용: 9검 몰아주기</button><button class="tiny" id="tlv">시험용: 성 레벨 +3</button></div></div>
  </aside>
 </div>
@@ -1507,4 +1511,18 @@ function intentSvg(){const me=L[G.me];if(!me)return'';let s='';const z=G.zoom||1
   s+=`<g pointer-events="none"><line x1="${bt.x}" y1="${bt.y}" x2="${ex}" y2="${ey}" stroke="#000b" stroke-width="5"/><line x1="${bt.x}" y1="${bt.y}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${soon?3:2}" stroke-dasharray="${soon?'':'5 4'}" opacity=".95"/><polygon points="${ex+ux*7},${ey+uy*7} ${ex-uy*6},${ey+ux*6} ${ex+uy*6},${ey-ux*6}" fill="${col}" stroke="#000" stroke-width="1"/></g>`;
   if(soon&&mineT)s+=`<text class="emo tgtp" pointer-events="none" x="${t.x-12}" y="${t.y-12}" font-size="13">⚠️</text>`});return s}
 {const _rs=rangeSvg;rangeSvg=function(){return _rs()+(G.intent===false?'':intentSvg())}}
+
+// ── 오른쪽 칸을 탭으로: 누른 화면 하나만 펼침 (Chan 12-21) ──
+const TABS=[['sel','🔍 칸'],['army','♟️ 부대'],['civ','🧑‍🌾 백성'],['castle','🏰 생산'],['war','🚩 작전'],['gold','💰 상자'],['swords','🗡️ 검'],['logbox','📜 소식'],['hbox','🏠 가문']];
+function tabOf(el){const b=el&&el.closest&&el.closest('#right > .box');return b&&TABS.some(t=>t[0]===b.id)?b.id:null}
+function showTab(id,quiet){if(!TABS.some(t=>t[0]===id))return;G.tab=id;try{localStorage.setItem('9swords-tab',id)}catch(e){}tabApply();if(!quiet){const r=$('#right');if(r&&innerWidth<1280){const y=r.getBoundingClientRect().top+scrollY-$('#top').offsetHeight-6;scrollTo({top:y,behavior:'smooth'})}}}
+function tabApply(){const cur=G.tab||'army';TABS.forEach(([id])=>{const e=$('#'+id);if(e)e.classList.toggle('tabhide',id!==cur)});document.querySelectorAll('.anav [data-j]').forEach(b=>b.classList.toggle('on',b.dataset.j===cur));
+ const bd=(id,n)=>{const b=document.querySelector(`.anav [data-j=${id}] .bd`);if(b){b.textContent=n||'';b.hidden=!n}};try{const me=L[G.me];if(me){bd('army',idleArmies().length);bd('war',(G.alerts||[]).length)}}catch(e){}}
+(()=>{const nav=$('.anav');if(!nav)return;nav.setAttribute('role','tablist');nav.innerHTML=TABS.map(([id,n])=>`<button data-j="${id}" role="tab">${n}<span class="bd" hidden></span></button>`).join('');
+ nav.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>showTab(b.dataset.j));try{G.tab=localStorage.getItem('9swords-tab')||'army'}catch(e){G.tab='army'}tabApply()})();
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{tabApply()}catch(e){}return r}}
+// 칸 메뉴의 ℹ️ 자세히 → 칸 탭, 출진 버튼 등 다른 곳에서 부르는 화면은 그 탭을 펼침
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pop [data-pa="info"]');if(b)setTimeout(()=>showTab('sel'),0)},true);
+// 튜토리얼이 짚는 버튼이 숨은 탭 안에 있으면 그 탭을 펼침
+setInterval(()=>{if(G.tut==null)return;const h=document.querySelector('#right .tut-hl');const id=tabOf(h);if(id&&id!==G.tab)showTab(id,true)},300);
 </script></body></html>
