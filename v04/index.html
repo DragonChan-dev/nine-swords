@@ -206,6 +206,8 @@ body.easy #war,body.easy #gold,body.easy #swords,body.easy .box.more,body.easy .
 .tgtp{animation:tgp 1s ease-in-out infinite}@keyframes tgp{50%{opacity:.35}}
 
 /* C안 정리 (12-21) */
+.htabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}.htabs button{min-height:36px;font-weight:800}.htabs button.on{background:#ffd25e;color:#222;border-color:#ffd25e}
+
 .hst{margin:8px 0 6px;padding:8px;border:1px solid #ffd25e55;border-radius:10px;background:#ffd25e0d}.hsh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.hsp{background:#ffd25e;color:#222;font-weight:900}.hsg{display:grid;gap:4px;margin-top:6px}.hsr{display:grid;grid-template-columns:62px 28px 1fr 30px;align-items:center;gap:6px;font-size:13px}.hsr small{font-size:11px}.hsr b{text-align:right}
 #right .anav{gap:4px;padding:6px}#right .anav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));flex-wrap:wrap}#right .anav button{padding:0 2px;font-size:11.5px;letter-spacing:-.3px;min-height:34px;white-space:nowrap;min-width:0;overflow:visible;justify-content:center;text-align:center}
 #right .box.tabhide{display:none!important}.anav button.on{background:#4a3818;border-color:var(--gold);color:#ffe2a0;box-shadow:inset 0 -3px 0 var(--gold)}.anav button.hot:not(.on){background:#2b2236;color:inherit;border-color:var(--line)}
@@ -291,6 +293,7 @@ const BLD=[
  ['smith','대장간','부대 공격력 +10%, 강화 확률 +2%',{f:40,i:20}],
  ['wall','성벽','성 방어력 +15%',{f:60,i:15}],
  ['store','창고','약탈 안 당하는 자원 +150',{f:50,i:0}],
+ ['hq','지휘소','밖에 나가 있는 병사 한도 +40, 2단계마다 부대 +1 (1단계에서 바로 +1)',{f:60,i:20}],
 ];
 const cost=(b,n)=>{const c=BLD.find(x=>x[0]===b)[3];const m=Math.pow(n+1,1.6);return{f:Math.round(c.f*m),i:Math.round(c.i*m)}};
 const needXp=lv=>Math.round(60*Math.pow(lv,1.6));
@@ -370,7 +373,8 @@ const enRate=(l,it)=>Math.min(100,EN[it.en]+2*l.b.smith+3*l.fails);
 
 const tileCap=L=>3+L.lv*2+(typeof fortsOf==='function'&&T?fortsOf(L).length*3:0);
 const troopCap=L=>60+30*L.b.barracks+20*L.lv+heroSt(L,'cap');
-const maxArmies=l=>2+Math.floor(l.lv/5);
+const maxArmies=l=>2+Math.floor(l.lv/5)+Math.floor(((l.b.hq||0)+1)/2);
+const fieldCap=l=>60+40*(l.b.hq||0);const fieldN=l=>armiesOf(l).reduce((s,a)=>s+a.n,0);const fieldLeft=l=>Math.max(0,fieldCap(l)-fieldN(l));
 const atkM=L=>1+0.1*L.b.smith+(L.cls==='archer'?.15:0);
 const defM=L=>1+0.15*L.b.wall+(L.cls==='knight'?.15:0);
 const monPow=lv=>8+lv*lv*3;
@@ -426,7 +430,7 @@ function nameGen(){return SYL[rnd(SYL.length)]+SYL[rnd(SYL.length)]}
 function newLord(h,name,human){
  let free=[];for(const md of [6,5,4,3]){free=T.filter(t=>t.region===h&&t.kind==='plain'&&t.lord<0&&t.dcap>=2&&t.dcap<=10&&L.every(o=>hd(t,T[o.castle])>=md));if(free.length)break}
  const t=free.length?pick(free):pick(T.filter(t=>t.kind==='plain'&&t.lord<0));
- const lord={id:L.length,name,h,human,castle:t.id,lv:1,xp:0,food:200,iron:30,gold:human?250:0,g:Object.fromEntries(UK.map(k=>[k,0])),prod:'s',cls:pick(Object.keys(CLSU)),auto:true,b:{farm:0,barracks:0,smith:0,wall:0,store:0},shield:40,swords:0,dmg:0,alive:true,away:0,off:0,loot:0,pity:0,fails:0,mood:pick(['용맹','신중','탐욕','충직'])};
+ const lord={id:L.length,name,h,human,castle:t.id,lv:1,xp:0,food:200,iron:30,gold:human?250:0,g:Object.fromEntries(UK.map(k=>[k,0])),prod:'s',cls:pick(Object.keys(CLSU)),auto:true,b:{farm:0,barracks:0,smith:0,wall:0,store:0,hq:0},shield:40,swords:0,dmg:0,alive:true,away:0,off:0,loot:0,pity:0,fails:0,mood:pick(['용맹','신중','탐욕','충직'])};
  L.push(lord);t.kind='castle';t.lord=lord.id;t.mon=null;
  let k=0;for(const n of shuffle(t.nb.slice())){const m=T[n];if(k<3&&m.lord<0&&m.kind==='plain'){m.lord=lord.id;m.mon=null;k++}}
  return lord;
@@ -494,6 +498,7 @@ function hostile(l,X){const t=T[X];
  if(t.kind==='castle'&&L[t.lord].h!==l.h&&G.act===1&&castleOpen(L[t.lord]))return{k:'castle',o:L[t.lord]};
  return null}
 function spawnArmy(l,type,n,hero){
+ if(!(G.tick===0&&!l.human))n=Math.min(n,fieldLeft(l));
  if(n<=0||l.g[type]<n&&!(!l.human&&G.tick===0))return null;
  const c=T[l.castle];const spot=shuffle(c.nb.slice()).find(passable);if(!spot)return null;
  if(G.tick>0||l.human)l.g[type]-=n;
@@ -724,7 +729,7 @@ function houseAI(h){
 
 // ── AI 영주 ──
 function aiEco(l){
- for(const b of shuffle(['farm','barracks','smith','wall','store'])){if(l.b[b]<l.lv){const c=cost(b,l.b[b]);if(l.food-c.f>60&&l.iron>=c.i){build(l,b);break}}}
+ for(const b of shuffle(['farm','barracks','smith','wall','store','hq'])){if((l.b[b]||0)<l.lv){const c=cost(b,l.b[b]);if(l.food-c.f>60&&l.iron>=c.i){build(l,b);break}}}
  const tot={};UK.forEach(k=>tot[k]=l.g[k]);armiesOf(l).forEach(a=>tot[a.type]+=a.n);const all=Math.max(1,UK.reduce((s,k)=>s+tot[k],0));
  const u=units(l);const want={};u.forEach((k,i)=>want[k]=i===0?.35:i===u.length-1?.2:.45/(u.length-2));let bt=u[0],bv=-9;u.forEach(k=>{const v=want[k]-tot[k]/all;if(v>bv&&l.iron>=UT[k].i*5&&l.gold>=(UT[k].g||0)*5){bv=v;bt=k}});l.prod=bt;
  const ar=armiesOf(l);if(ar.length<maxArmies(l)&&Math.random()<.5){const k=UK.slice().sort((p,q)=>l.g[q]-l.g[p])[0];if(l.g[k]>=16)spawnArmy(l,k,Math.round(l.g[k]*.8))}}
@@ -744,7 +749,7 @@ function aiArmy(a){
  if(best>=0){a.ord={k:hostile(l,best)?'atk':'move',to:best};return}
  if(hdi(a.tile,l.castle)>5&&Math.random()<.2)goHome(a);
 }
-const BQ_MAX=3;function bqOf(l){l.bqs=l.bqs||{};if(l.bq){l.bqs[l.bq.k]=l.bq;l.bq=null}return l.bqs}
+const BQ_MAX=3;function bqOf(l){if(l.b&&l.b.hq==null)l.b.hq=0;l.bqs=l.bqs||{};if(l.bq){l.bqs[l.bq.k]=l.bq;l.bq=null}return l.bqs}
 function build(l,b){const n=l.b[b];const Q=bqOf(l);if(Q[b])return`이미 공사 중이에요 (${Q[b].end-G.tick}턴 남음).`;if(Object.keys(Q).length>=BQ_MAX)return`건물 공사는 한 번에 ${BQ_MAX}개까지예요. 하나가 끝나면 더 걸 수 있어요.`;if(n>=l.lv)return'성 레벨보다 높게 지을 수 없어요.';const c0=cost(b,n),c={f:Math.round(c0.f*disc(l)),i:Math.round(c0.i*disc(l))};if(l.food<c.f||l.iron<c.i)return'자원이 모자라요.';l.food-=c.f;l.iron-=c.i;Q[b]={k:b,lv:n+1,b0:G.tick,end:G.tick+bTurns(n+1),c};if(l.human)log(`🔨 ${BLD.find(x=>x[0]===b)[1]} ${n+1}단계 공사 시작 (${bTurns(n+1)}턴)`);return''}
 function bTick(l){const Q=bqOf(l);Object.values(Q).forEach(q=>{if(q.end>G.tick)return;l.b[q.k]=Math.max(l.b[q.k],q.lv);delete Q[q.k];gainXp(l,10+(q.lv-1)*8);if(l.human)log(`🏗️ ${BLD.find(x=>x[0]===q.k)[1]}이(가) ${q.lv}단계로 완성됐어요!`,1)})}
 function produce(l){l.q=l.q||[];const qo=l.q[0];const pk=qo?qo.k:l.prod;if(!qo&&!l.auto){l.why='off';return}const u0=UT[pk],u=ek(l)==='h3'&&pk==='P'?{...u0,f:u0.f-1}:u0;let n=2+l.b.barracks+(l.cls==='healer'?2:0);n=Math.round(n*ancM(l)*(ek(l)==='h3'&&morning()?1.15:1));l.why='';if(troopCap(l)-troops(l)<=0){l.why='cap';return}n=Math.min(n,troopCap(l)-troops(l));if(qo&&qo.paid){if(u.half)n=Math.max(1,Math.floor(n/2));n=Math.min(n,qo.n);l.g[pk]+=n;qo.n-=n;if(qo.n<=0){l.q.shift();if(l.human)log(`🏭 주문한 ${UT[pk].ic}${UT[pk].n} ${qo.t}명을 다 뽑았어요.`)}return}
@@ -930,17 +935,17 @@ function bindSel(){const u=$('#unsel');if(u)u.onclick=()=>{G.selA=null;render()}
 const outN=(l,k)=>{const g=l.g[k],o=G.outAmt||'all';return o==='all'?g:o==='half'?Math.ceil(g/2):Math.min(g,+o)};
 function renderArmy(){const me=L[G.me],el=$('#army');const ar=armiesOf(me);const mx=maxArmies(me);
  const st=a=>{if(a.op){const op=G.ops.find(o=>o.id===a.op);if(op)return op.go>G.tick?`🚩 작전 자리로 (${op.go-G.tick}턴 뒤 돌격)`:'🚩 작전 돌격 중'}if(!a.ord)return'대기';if(a.ord.to===me.castle)return'성으로 귀환 중';return a.ord.k==='atk'?'⚔️ 공격하러 가는 중':'이동 중'};
- el.innerHTML=`<h3>♟️ 내 부대 ${ar.length}/${mx}</h3><p class="mut" style="font-size:12.5px;margin:2px 0 0">말을 누르면 <b style="color:#9cc9ff">파랑</b>=갈 곳, <b style="color:#ff7a6a">빨강</b>=칠 곳</p><div class="row" style="margin-top:6px"><button class="tiny" id="nxa" title="단축키 N">⏭ 다음 대기 부대 (${idleArmies().length}) <kbd>N</kbd></button></div>
+ el.innerHTML=`<h3>♟️ 내 부대 ${ar.length}/${mx} <span class="chip" style="font-size:12px" title="밖에 나가 있는 병사 / 한도 (🏗️ 지휘소로 늘려요)">🚶 ${fieldN(me)}/${fieldCap(me)}명</span></h3><p class="mut" style="font-size:12.5px;margin:2px 0 0">말을 누르면 <b style="color:#9cc9ff">파랑</b>=갈 곳, <b style="color:#ff7a6a">빨강</b>=칠 곳</p><div class="row" style="margin-top:6px"><button class="tiny" id="nxa" title="단축키 N">⏭ 다음 대기 부대 (${idleArmies().length}) <kbd>N</kbd></button></div>
  <div class="bl">${ar.map(a=>`<div class="b ${G.selA===a.id?'on':''}"><div class="bn"><b>${UT[a.type].ic} ${UT[a.type].n} ${a.n}명${a.hero?' 👑':''}</b><small>${st(a)}</small></div><div class="bb"><button data-sa="${a.id}">고르기</button>${T[a.tile].nb.includes(me.castle)&&me.g[a.type]>0?`<button data-rf="${a.id}" title="성의 같은 병종 수비병을 이 부대에 합쳐요">보충 +${me.g[a.type]}</button>`:''}${a.n>=10?`<button data-sp="${a.id}" title="이 부대를 반으로 나눠요">✂️ 나누기</button>`:''}${a.out===G.tick&&a.tile===a.out0?`<button data-uo="${a.id}" title="이번 턴에 나온 부대는 바로 성으로 되돌려요">↩️ 출진 취소</button>`:`<button data-home="${a.id}" title="성으로 돌아가 수비병이 돼요">귀환</button>`}</div></div>`).join('')||'<p class="mut">아직 나간 부대가 없어요.</p>'}</div>
  <h3 style="font-size:16px;margin-top:10px">출진</h3><div class="row" style="align-items:center;margin-top:4px"><span class="mut" style="font-size:13px">보낼 인원</span>${[['all','전부'],['half','절반'],['10','10명'],['20','20명'],['40','40명']].map(([v,t])=>`<button class="tiny ${(G.outAmt||'all')===v?'pri':''}" data-oa="${v}">${t}</button>`).join('')}</div><div class="row">${units(me).concat(UK.filter(k=>!units(me).includes(k)&&me.g[k]>0)).map(k=>`<button data-out="${k}" ${outN(me,k)<5||ar.length>=mx?'disabled':''} title="${ust(k)} — ${UT[k].tip}">${UT[k].ic} ${UT[k].n} ${outN(me,k)}${outN(me,k)<me.g[k]?`/${me.g[k]}`:''}</button>`).join('')}</div>
  ${me.hero?`<label class="mut" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="hg" ${G.heroGo?'checked':''} ${heroHome(me)?'':'disabled'}> 👑 주인공이 함께 출진 (공격 +${hSt(me,'atk')*4})${heroUp(me)?'':' · 부상 중'}</label>`:''}`;
  {const nx=$('#nxa');if(nx)nx.onclick=nextIdle;const u2=$('#unsel2');if(u2)u2.onclick=()=>{G.selA=null;render()}}
  el.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.sa);G.selA=a.id;G.sel=a.tile;render();scrollToTile(a.tile)});
- el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.rf);a.n+=me.g[a.type];me.g[a.type]=0;render()});
+ el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.rf);const k2=Math.min(me.g[a.type],fieldLeft(me));if(k2<=0)return toast(`밖에 나간 병사가 한도(${fieldCap(me)}명)에 찼어요. 🏗️ 지휘소를 올리면 늘어요.`);a.n+=k2;me.g[a.type]-=k2;render()});
  el.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.home);a.op=null;goHome(a);render()});
  el.querySelectorAll('[data-oa]').forEach(b=>b.onclick=()=>{G.outAmt=b.dataset.oa;render()});
- el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.sp);if(!a||a.n<10)return;if(armiesOf(me).length>=maxArmies(me))return toast(`부대는 지금 ${maxArmies(me)}개까지예요 (성 레벨 5마다 +1).`);const h=Math.floor(a.n/2);a.n-=h;const c={id:G.aid++,lord:me.id,type:a.type,n:h,tile:a.tile,hero:false,ord:null,op:null,wait:0};G.A.push(c);G.selA=c.id;G.sel=a.tile;toast(`✂️ ${UT[a.type].n} ${a.n+h}명을 ${a.n}명 + ${h}명으로 나눴어요 (같은 칸에 함께 있어요)`);render()});
- el.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{const k=b.dataset.out;const a=spawnArmy(me,k,outN(me,k),G.heroGo&&heroHome(me));if(!a)return toast('성 둘레에 빈 칸이 없어요.');a.out=G.tick;a.out0=a.tile;toast(`${UT[k].ic} ${UT[k].n} ${a.n}명 출진! 이번 턴 안에는 ↩️ 출진 취소로 되돌릴 수 있어요`);G.selA=a.id;G.sel=a.tile;render()});
+ el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.sp);if(!a||a.n<10)return;if(armiesOf(me).length>=maxArmies(me))return toast(`부대는 지금 ${maxArmies(me)}개까지예요 (성 레벨 5마다 +1, 🏗️ 지휘소로도 늘어요).`);const h=Math.floor(a.n/2);a.n-=h;const c={id:G.aid++,lord:me.id,type:a.type,n:h,tile:a.tile,hero:false,ord:null,op:null,wait:0};G.A.push(c);G.selA=c.id;G.sel=a.tile;toast(`✂️ ${UT[a.type].n} ${a.n+h}명을 ${a.n}명 + ${h}명으로 나눴어요 (같은 칸에 함께 있어요)`);render()});
+ el.querySelectorAll('[data-out]').forEach(b=>b.onclick=()=>{const k=b.dataset.out;if(fieldLeft(me)<=0)return toast(`밖에 나간 병사가 한도(${fieldCap(me)}명)에 찼어요. 🏗️ 지휘소를 올리면 늘어요.`);const a=spawnArmy(me,k,outN(me,k),G.heroGo&&heroHome(me));if(!a)return toast('성 둘레에 빈 칸이 없어요.');a.out=G.tick;a.out0=a.tile;toast(`${UT[k].ic} ${UT[k].n} ${a.n}명 출진! 이번 턴 안에는 ↩️ 출진 취소로 되돌릴 수 있어요`);G.selA=a.id;G.sel=a.tile;render()});
  el.querySelectorAll('[data-uo]').forEach(b=>b.onclick=()=>{const a=G.A.find(x=>x.id==b.dataset.uo);if(!a||a.dead||a.out!==G.tick||a.tile!==a.out0)return toast('턴이 지나거나 움직인 부대는 출진 취소가 안 돼요. 귀환을 쓰세요.');me.g[a.type]+=a.n;a.dead=true;a.ord=null;reocc(a.tile);if(G.selA===a.id)G.selA=null;toast(`↩️ ${UT[a.type].n} ${a.n}명 출진을 취소했어요`);render()});
  const hg=$('#hg');if(hg)hg.onchange=()=>{G.heroGo=hg.checked};
 }
@@ -1392,7 +1397,7 @@ function popRefresh(){const X=G.pop;const p=$('#pop');if(X==null||!p||!G.started
  if(sa&&X===sa.tile)acts+=`<button class="pb" data-pa="home">🏰 성으로 들어가기 <small>${(()=>{const pt=pathTo(sa,L[G.me].castle);return pt?Math.max(1,Math.ceil((pt.length-2)/mvE(sa.type)))+'턴':''})()}</small></button><div class="pm">${UT[sa.type].ic} ${UT[sa.type].n} 고름 · 🦶${mvTxt(sa.type)}<br>파란 칸=이동, 빨간 칸=공격<br>🖱️ 내 부대 고르고 왼쪽 클릭 = 바로 이동·공격 · 우클릭 = 선택 취소</div>`;
  const as=armiesAt(X),us=as.filter(a=>L[a.lord].h===me.h),them=as.filter(a=>L[a.lord].h!==me.h);const row=a=>{const l=L[a.lord];return`<div class="wr ${a.lord===me.id?'me':''}"><img src="${IMG[H[l.h].k]}" alt=""><span class="wi">${UT[a.type].ic}</span><span>${UT[a.type].n}${a.hero?' 👑':''}<br><small class="mut">${a.lord===me.id?'내 부대':l.name+' · '+H[l.h].n}${a.stance==='def'?' · 🛡️버팀':''}</small></span><b>${a.n}명</b></div>`};
  let who='';if(us.length)who+=`<div class="wg us">🟢 우리 가문 ${us.length}부대</div>`+us.map(row).join('');if(them.length)who+=`<div class="wg them">🔴 적 ${them.length}부대</div>`+them.map(row).join('');if(t.mon&&!t.ash)who+=`<div class="wg them">🔴 몬스터</div><div class="wr"><span class="wi">${monEmo(t.mon)}</span><span>${monName(t.mon)} ${t.mon.lv}단계</span><b>체력 ${t.mon.hp}</b></div>`+(()=>{const d=monDiff(t.mon);return d?`<div class="wr" style="color:${d.c};font-weight:700">난이도 ${d.n} <span class="mut" style="font-weight:400">· ${d.t}</span></div>`:''})();if(t.kind==='castle'&&t.lord>=0){const o=L[t.lord];who+=`<div class="wg ${o.h===me.h?'us':'them'}">${o.h===me.h?'🟢':'🔴'} 성</div><div class="wr"><img src="${IMG[H[o.h].k]}" alt=""><span>${o.id===me.id?'내 성':o.name+'의 성'} Lv ${o.lv}</span><b>수비 ${gsum(o)}</b></div>`}
- p.innerHTML=`<div class="ph"><b>${title}</b></div>${who?`<div class="who">${who}</div>`:''}${odds?`<div class="pm">${sel.querySelector('.chance').parentNode.innerHTML}</div>`:''}<div class="pa">${acts}<button class="pb" data-pa="info">ℹ️ 자세히</button></div><div class="cbar"><button class="tiny px">닫기</button></div>`;
+ p.innerHTML=`<div class="ph"><b>${title}</b></div>${who?`<div class="who">${who}</div>`:''}${odds?`<div class="pm">${sel.querySelector('.chance').parentNode.innerHTML}</div>`:''}<div class="pa">${acts}</div><div class="cbar"><button class="tiny px">닫기</button></div>`;
  p.hidden=false;popPlace();
  p.querySelector('.px').onclick=popHide;
  p.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{const o=$('#sel #'+b.dataset.pc);popHide();if(o)o.click()});
@@ -1543,13 +1548,13 @@ function intentSvg(){const me=L[G.me];if(!me)return'';let s='';const z=G.zoom||1
 {const _rs=rangeSvg;rangeSvg=function(){return _rs()+(G.intent===false?'':intentSvg())}}
 
 // ── 오른쪽 칸을 탭으로: 누른 화면 하나만 펼침 (Chan 12-21) ──
-const TABS=[['army','♟️ 부대'],['castle','⚔️ 병사'],['bldbox','🏗️ 건물'],['civ','🧑‍🌾 백성'],['hbox','🏠 가문'],['gold','💰 상자'],['war','🚩 작전'],['sel','🔍 칸'],['swords','🗡️ 검'],['logbox','📜 소식']];
+const TABS=[['army','♟️ 부대'],['castle','⚔️ 병사'],['bldbox','🏗️ 건물'],['civ','🧑‍🌾 백성'],['hbox','🏠 가문'],['gold','💰 상자'],['war','🚩 작전'],['swords','🗡️ 검'],['logbox','📜 소식']];
 function tabOf(el){const b=el&&el.closest&&el.closest('#right > .box');return b&&TABS.some(t=>t[0]===b.id)?b.id:null}
 function showTab(id,quiet){if(!TABS.some(t=>t[0]===id))return;G.tab=id;try{localStorage.setItem('9swords-tab',id)}catch(e){}tabApply();if(!quiet){const r=$('#right');if(r&&innerWidth<1280){const y=r.getBoundingClientRect().top+scrollY-$('#top').offsetHeight-6;scrollTo({top:y,behavior:'smooth'})}}}
-function tabApply(){const cur=G.tab||'army';TABS.forEach(([id])=>{const e=$('#'+id);if(e)e.classList.toggle('tabhide',id!==cur)});document.querySelectorAll('.anav [data-j]').forEach(b=>b.classList.toggle('on',b.dataset.j===cur));
+function tabApply(){const cur=G.tab||'army';{const s0=$('#sel');if(s0)s0.classList.toggle('tabhide',G.tut==null)}TABS.forEach(([id])=>{const e=$('#'+id);if(e)e.classList.toggle('tabhide',id!==cur)});document.querySelectorAll('.anav [data-j]').forEach(b=>b.classList.toggle('on',b.dataset.j===cur));
  const bd=(id,n)=>{const b=document.querySelector(`.anav [data-j=${id}] .bd`);if(b){b.textContent=n||'';b.hidden=!n}};try{const me=L[G.me];if(me){bd('army',idleArmies().length);bd('war',(G.alerts||[]).length)}}catch(e){}}
 (()=>{const nav=$('.anav');if(!nav)return;nav.setAttribute('role','tablist');nav.innerHTML=TABS.map(([id,n])=>`<button data-j="${id}" role="tab">${n}<span class="bd" hidden></span></button>`).join('');
- nav.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>showTab(b.dataset.j));try{G.tab=localStorage.getItem('9swords-tab')||'army'}catch(e){G.tab='army'}tabApply()})();
+ nav.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>showTab(b.dataset.j));try{G.tab=localStorage.getItem('9swords-tab')||'army';if(!TABS.some(t=>t[0]===G.tab))G.tab='army'}catch(e){G.tab='army'}tabApply()})();
 {const _r=render;render=function(){const r=_r.apply(this,arguments);try{const bp=$('#castle #bldpart'),bb=$('#bldbox');if(bp&&bb){bb.innerHTML='';bb.appendChild(bp)}tabApply()}catch(e){}return r}}
 // 칸 메뉴의 ℹ️ 자세히 → 칸 탭, 출진 버튼 등 다른 곳에서 부르는 화면은 그 탭을 펼침
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pop [data-pa="info"]');if(b)setTimeout(()=>showTab('sel'),0)},true);
@@ -1576,4 +1581,13 @@ function hGain(l,x){const h=hInit(l);if(!h||x<=0)return;h.hx+=x;let up=0;while(h
  <div class="hsg">${HST.map(([k,n,d])=>`<div class="hsr" title="${d}"><span>${n}</span><b>${h.st[k]}</b><small class="mut">${d}</small><button class="tiny" data-hs="${k}" ${h.sp?'':'disabled'}>+</button></div>`).join('')}</div>`;
  const bar=el.querySelector('.bar');(bar?bar.parentNode.insertBefore(box,bar):el.appendChild(box));
  box.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>{if(h.sp<=0)return;h.st[b.dataset.hs]++;h.sp--;render()})}catch(e){console.error(e)}return r}}
+// 주인공 창: 📊 능력치 / 🎒 장비 두 화면 중 고른 쪽만 (Chan 12-21)
+{const _r=renderHero;renderHero=function(){const r=_r.apply(this,arguments);try{const el=$('#hero');if(!el||el.hidden)return r;
+ let cur;try{cur=localStorage.getItem('9swords-htab')||'st'}catch(e){cur='st'}
+ const kids=[...el.children],h3=kids[0],di=kids.findIndex(c=>c.classList.contains('doll'));if(di<0)return r;
+ const A=document.createElement('div'),B=document.createElement('div');A.className='hpane';B.className='hpane';
+ kids.slice(1,di).forEach(c=>A.appendChild(c));kids.slice(di).forEach(c=>B.appendChild(c));
+ const nav=document.createElement('div');nav.className='htabs';nav.innerHTML=`<button data-ht="st" class="${cur==='st'?'on':''}">📊 능력치</button><button data-ht="eq" class="${cur==='eq'?'on':''}">🎒 장비</button>`;
+ h3.after(nav);nav.after(A);A.after(B);A.hidden=cur!=='st';B.hidden=cur!=='eq';
+ nav.querySelectorAll('[data-ht]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('9swords-htab',b.dataset.ht)}catch(e){}render()})}catch(e){console.error(e)}return r}}
 </script></body></html>
