@@ -1519,7 +1519,7 @@ function intentSvg(){const me=L[G.me];if(!me)return'';let s='';const z=G.zoom||1
 {const _rs=rangeSvg;rangeSvg=function(){return _rs()+(G.intent===false?'':intentSvg())}}
 
 // ── 오른쪽 칸을 탭으로: 누른 화면 하나만 펼침 (Chan 12-21) ──
-const TABS=[['sel','🔍 칸'],['army','♟️ 부대'],['civ','🧑‍🌾 백성'],['castle','⚔️ 병사'],['bldbox','🏗️ 건물'],['war','🚩 작전'],['gold','💰 상자'],['swords','🗡️ 검'],['logbox','📜 소식'],['hbox','🏠 가문']];
+const TABS=[['army','♟️ 부대'],['castle','⚔️ 병사'],['bldbox','🏗️ 건물'],['civ','🧑‍🌾 백성'],['hbox','🏠 가문'],['gold','💰 상자'],['war','🚩 작전'],['sel','🔍 칸'],['swords','🗡️ 검'],['logbox','📜 소식']];
 function tabOf(el){const b=el&&el.closest&&el.closest('#right > .box');return b&&TABS.some(t=>t[0]===b.id)?b.id:null}
 function showTab(id,quiet){if(!TABS.some(t=>t[0]===id))return;G.tab=id;try{localStorage.setItem('9swords-tab',id)}catch(e){}tabApply();if(!quiet){const r=$('#right');if(r&&innerWidth<1280){const y=r.getBoundingClientRect().top+scrollY-$('#top').offsetHeight-6;scrollTo({top:y,behavior:'smooth'})}}}
 function tabApply(){const cur=G.tab||'army';TABS.forEach(([id])=>{const e=$('#'+id);if(e)e.classList.toggle('tabhide',id!==cur)});document.querySelectorAll('.anav [data-j]').forEach(b=>b.classList.toggle('on',b.dataset.j===cur));
