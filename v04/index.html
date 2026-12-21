@@ -206,7 +206,7 @@ body.easy #war,body.easy #gold,body.easy #swords,body.easy .box.more,body.easy .
 .tgtp{animation:tgp 1s ease-in-out infinite}@keyframes tgp{50%{opacity:.35}}
 
 /* C안 정리 (12-21) */
-#right .anav{gap:4px;padding:6px}#right .anav button{padding:0 7px;font-size:12.5px;min-height:34px}
+#right .anav{gap:4px;padding:6px}#right .anav{flex-wrap:nowrap}#right .anav button{padding:0 5px;font-size:12px;min-height:34px;white-space:nowrap;flex:1 1 auto}
 #right .box.tabhide{display:none!important}.anav button.on{background:#4a3818;border-color:var(--gold);color:#ffe2a0;box-shadow:inset 0 -3px 0 var(--gold)}.anav button.hot:not(.on){background:#2b2236;color:inherit;border-color:var(--line)}
 .anav button .bd{display:inline-block;min-width:16px;margin-left:3px;padding:0 4px;border-radius:8px;background:#c33;color:#fff;font-size:11px;line-height:16px}
 body.easy .anav [data-j=swords],body.easy .anav [data-j=logbox],body.easy .anav [data-j=hbox]{display:none!important}
@@ -215,8 +215,8 @@ body.easy .anav [data-j=swords],body.easy .anav [data-j=logbox],body.easy .anav 
 .pa{font-style:normal;font-size:10.5px;background:var(--gold);color:#221;border-radius:6px;padding:0 5px}.pc{grid-area:c;justify-self:end;font-size:12px;white-space:nowrap}.pc .cc{margin-right:3px}
 .pb3{grid-area:b;display:flex;gap:3px}.ps{grid-area:s;align-self:center;color:var(--mut);font-size:11.5px}.ob2{min-height:32px;min-width:38px;padding:0 6px;font-size:12.5px;font-weight:800}
 .ql2{display:grid;gap:4px;margin-top:8px}.q2{display:grid;grid-template-columns:auto minmax(40px,1fr) auto auto;gap:6px;align-items:center;font-size:13px;background:#241c2e;border-radius:8px;padding:4px 8px}.q2 .qbar{display:block;height:6px;background:#0006;border-radius:4px;overflow:hidden}.q2 .qbar i{display:block;height:100%;background:var(--gold)}
-#castle .bl .b{grid-template-columns:minmax(0,1fr) auto;padding:6px 8px}#castle .bl .b small{font-size:11.5px}.bup{min-height:34px!important;font-size:12.5px!important;padding:0 8px!important;line-height:1.15}.bup small{display:block;font-size:10.5px!important;color:#9fd3ff;font-weight:400}
-@media(min-width:1280px){#res{left:364px;bottom:14px}}
+#bldbox .bl .b{grid-template-columns:minmax(0,1fr) auto;padding:6px 8px}#bldbox .bl .b small{font-size:11.5px}.bup{min-height:34px!important;font-size:12.5px!important;padding:0 8px!important;line-height:1.15}.bup small{display:block;font-size:10.5px!important;color:#9fd3ff;font-weight:400}
+@media(min-width:1280px){#left #res{position:static;width:auto;max-height:none;margin-top:10px;box-shadow:none}}
 body.easy #easyb2{display:flex}
 .res .rw{font-style:normal}@media(max-width:1500px){.res .rw{display:none}}#top .me{flex-shrink:0}#top .res,#top .ctl{flex-shrink:0}#clock{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pk1{display:flex;align-items:center;justify-content:space-between;gap:8px}.pk1 small{display:block;color:var(--mut);font-size:12px}
@@ -238,6 +238,7 @@ body.easy #easyb2{display:flex}
   <div class="box" id="army"></div>
   <div class="box" id="civ"></div>
   <div class="box" id="castle"></div>
+  <div class="box" id="bldbox"></div>
   <div class="box" id="war"></div>
   <div class="box" id="gold"></div>
   <div class="box" id="swords"></div>
@@ -1007,13 +1008,13 @@ function renderCastle(){
  const cst=(k,n)=>`<span class="cc">🌾${UT[k].f*n}</span>${UT[k].i?`<span class="cc">⛓️${UT[k].i*n}</span>`:''}${UT[k].g?`<span class="cc g">💰${UT[k].g*n}</span>`:''}`;
  const bar=(lab,v,cl)=>`<span class="sl">${lab}</span><span class="sbar"><i class="${cl}" style="width:${Math.min(100,v/18*100)}%"></i></span><b class="sv">${v}</b>`;
  const why=me.why?{cap:`병사가 최대치(${troopCap(me)})예요. 출진한 부대도 최대치에 들어가요. 성 레벨을 올리거나 병영을 지으면 늘어나요.`,food:'식량이 모자라요. 밭을 짓고, 들판을 차지하고, 몬스터를 잡으세요.',iron:`철이 모자라요(${UT[(me.q&&me.q[0]||{k:pk}).k].n}은 철이 필요해요). 광산(⛏️)을 차지하거나 철이 안 드는 병사를 뽑으세요.`,off:'주문이 없고 자동 생산이 꺼져 있어요. 아래에서 병사를 주문하세요.',gold:'골드가 모자라요(기사단은 1명당 💰3).'}[me.why]:'';
- el.innerHTML=`<div class="bh"><h3>🏰 병력 생산</h3><span class="chip" title="병사 / 최대">⚔️ ${troops(me)}/${troopCap(me)}</span><span class="chip" title="턴마다 뽑는 수">⏱ ${rate}명/턴</span></div>
+ el.innerHTML=`<div class="bh"><h3>⚔️ 병사 생산</h3><span class="chip" title="병사 / 최대">⚔️ ${troops(me)}/${troopCap(me)}</span><span class="chip" title="턴마다 뽑는 수">⏱ ${rate}명/턴</span></div>
  <div class="pl">${units(me).map(k=>{const u=UT[k];return`<div class="pr ${pk===k?'on':''}"><button class="pn" data-pr="${k}" title="${u.tip}${pk===k?'':' — 누르면 주문 없을 때 자동으로 뽑는 병종이 돼요'}"><span class="pi">${u.ic}</span><span><b>${u.n}</b>${pk===k&&me.auto?' <em class="pa">자동</em>':''}</span></button><span class="pc">${cst(k,1)}</span><small class="ps">공${Math.round(u.a*10)} 방${Math.round(u.d*10)} 체${u.hp} · 🦶${UT[k].mv}칸${rng(k)?` · 🏹${rng(k)}칸`:''}</small><span class="pb3">${[5,10,20].map(n=>{const ck=ordCheck(me,k,n);return`<button class="ob2" data-ok="${k}" data-ord="${n}" ${ck.miss.length?'disabled':''} title="${ck.miss.length?ck.miss.join(', '):`${u.n} ${n}명 · 비용 🌾${UT[k].f*n}${UT[k].i?` ⛓️${UT[k].i*n}`:''}${UT[k].g?` 💰${UT[k].g*n}`:''} · 약 ${acc+Math.ceil(n/prodRate(me,k))}턴`}">+${n}</button>`}).join('')}</span></div>`}).join('')}</div>
  ${why?`<p class="warn" style="margin:6px 0">⚠️ ${why}</p>`:''}
  ${(me.q||[]).length?`<div class="ql2">${(me.q||[]).map((o,i)=>`<div class="q2"><span>${UT[o.k].ic} ${UT[o.k].n} <b>${o.t-o.n}/${o.t}</b></span><span class="qbar"><i style="width:${Math.round((o.t-o.n)/o.t*100)}%"></i></span><span class="mut">${eta[i].acc}턴</span>${o.at===G.tick&&o.n===o.t?`<button class="tiny" data-qx="${i}" title="이번 턴에 낸 주문은 취소하면 비용을 모두 돌려받아요">↩️</button>`:'<span class="mut" title="턴이 지나서 취소할 수 없어요">🔒</span>'}</div>`).join('')}</div>${qn>room?`<p class="warn" style="margin:4px 0">⚠️ 병사 자리가 ${Math.max(0,room)}명뿐이라 중간에 멈춰요.</p>`:''}`:`<p class="mut" style="font-size:12.5px;margin:6px 0 0">주문이 없으면 ${me.auto?`<b>${PU.n}</b>을(를) 자동으로 뽑아요.`:'아무것도 안 뽑아요.'} <button class="tiny sw ${me.auto?'on':''}" id="au" role="switch" aria-checked="${!!me.auto}"><i></i>자동 ${me.auto?'켜짐':'꺼짐'}</button></p>`}
- <div class="bh" style="margin-top:16px"><h3>🏗️ 성 건물</h3><span class="chip">🛡️ 성 방어 ${castleDef(me)}</span><span class="chip">✨ 경험치 ${me.xp}/${needXp(me.lv)}</span></div>
+ <div id="bldpart"><div class="bh"><h3>🏗️ 성 건물</h3><span class="chip">🛡️ 성 방어 ${castleDef(me)}</span><span class="chip">✨ 경험치 ${me.xp}/${needXp(me.lv)}</span></div>
  <div class="bl">${BLD.map(([k,n,d])=>{const c0=cost(k,me.b[k]),c={f:Math.round(c0.f*disc(me)),i:Math.round(c0.i*disc(me))};const q=me.bq,ok=!q&&me.b[k]<me.lv&&me.food>=c.f&&me.iron>=c.i;if(q&&q.k===k){const left=q.end-G.tick,tot=q.end-q.b0;return`<div class="b on"><div><b>${n} ${me.b[k]}→${q.lv}단계 🔨 공사 중</b>${q.b0===G.tick?' <button class="tiny" data-bx="1" title="이번 턴에 시작한 공사는 취소하면 비용을 돌려받아요">↩️ 취소</button>':' <span class="mut" style="font-size:11px">🔒 취소 불가</span>'}<small>${d}</small><span class="qbar" style="display:block;margin-top:5px"><i style="width:${Math.round((tot-left)/tot*100)}%"></i></span></div><span class="chip">⏱ ${left}턴 남음</span></div>`}return`<div class="b"><div><b>${n} ${me.b[k]}단계</b><small>${d}</small></div><button class="bup" data-b="${k}" ${ok?'':'disabled'} title="${q?'다른 건물 공사가 끝나야 해요 (한 번에 하나)':me.b[k]>=me.lv?'성 레벨보다 높게 지을 수 없어요':`올리기 · ${bTurns(me.b[k]+1)}턴 걸려요`}">⬆️ 🌾${c.f}${c.i?` ⛓️${c.i}`:''}<small>${bTurns(me.b[k]+1)}턴</small></button></div>`}).join('')}</div>
- ${gsum(me)<10&&!armiesOf(me).length?`<p class="warn">성이 텅 비었어요. 버티기 힘들면 다른 곳에 성을 다시 세울 수 있어요.</p><div class="row"><button class="red" id="reb">🏚️ 다른 곳에 성 다시 세우기</button></div>`:''}<div class="row"><button id="cdet2">🏰 성 자세히 보기</button><button id="home">내 성으로 이동</button></div>`;
+ ${gsum(me)<10&&!armiesOf(me).length?`<p class="warn">성이 텅 비었어요. 버티기 힘들면 다른 곳에 성을 다시 세울 수 있어요.</p><div class="row"><button class="red" id="reb">🏚️ 다른 곳에 성 다시 세우기</button></div>`:''}<div class="row"><button id="cdet2">🏰 성 자세히 보기</button><button id="home">내 성으로 이동</button></div></div>`;
  el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const e=build(me,b.dataset.b);if(e)toast(e);render()});
  el.querySelectorAll('[data-bx]').forEach(b=>b.onclick=()=>{const q=me.bq;if(!q||q.b0!==G.tick)return toast('턴이 지나서 취소할 수 없어요.');if(q.c){me.food+=q.c.f;me.iron+=q.c.i}me.bq=null;toast('↩️ 공사를 취소하고 비용을 돌려받았어요');render()});
  el.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{me.prod=b.dataset.pr;render()});
@@ -1167,7 +1168,7 @@ const TUT=[
  {t:'성 옆에 금색 테두리 말이 생겼어요. 이게 내 부대예요(지금 골라진 상태). 반짝이는 <b>늑대</b>를 누르면 바로 옆에 작은 메뉴가 떠요. <b>⚔️ 이동 후 공격</b>을 누르세요.',tile:()=>G.tutMon,hl:'#pop [data-pc="go"],#go',enter:tutMon,done:()=>armiesOf(meL()).some(a=>a.ord&&a.ord.k==='atk')||!T[G.tutMon]||!T[G.tutMon].mon},
  {t:'명령을 내렸어요! 이제 위쪽 <b>✅ 준비 완료 · 턴 넘기기</b>를 눌러요. 누를 때마다 부대가 한 칸씩 가요. 늑대와 싸울 때까지 계속 누르세요.',hl:'#one',enter:()=>G.tutT=G.tick,done:()=>!T[G.tutMon].mon||!armiesOf(meL()).length||G.tick>=G.tutT+12},
  {t:'싸움이 끝났어요! 이번엔 땅을 넓혀요. 내 말을 누르고, <b>흰 테두리(내 땅) 바로 옆 빈 칸</b>을 누르고, 작은 메뉴에서 <b>🦶 여기로 이동</b>을 누른 뒤 턴을 넘기세요. 그 칸에 들어가면 내 땅이 돼요.',hl:'#one',enter:()=>G.tutLand=tilesOf(meL()).length,done:()=>tilesOf(meL()).length>G.tutLand,next:1},
- {t:'<b>병력 생산</b>에서 병종 이름을 누르면 성이 자동으로 뽑는 병종이 되고, <b>+5·+10·+20</b>을 누르면 바로 주문해요. 직업마다 전용 병사가 있어요. 병종 이름을 하나 눌러 보세요.',hl:'#castle [data-pr]',enter:()=>G.tutPr=meL().prod,done:()=>meL().prod!==G.tutPr,next:1},
+ {t:'<b>⚔️ 병사</b> 탭에서 병종 이름을 누르면 성이 자동으로 뽑는 병종이 되고, <b>+5·+10·+20</b>을 누르면 바로 주문해요. 직업마다 전용 병사가 있어요. 병종 이름을 하나 눌러 보세요.',hl:'#castle [data-pr]',enter:()=>G.tutPr=meL().prod,done:()=>meL().prod!==G.tutPr,next:1},
  {t:'골드가 100이 넘으면 <b>🎁 황금 상자</b>로 장비를 뽑아요. 지금 하나 열고 <b>바로 끼기</b>를 눌러 보세요!',hl:'#bx',done:()=>G.boxed,next:1},
  {t:'<b>🚩 가문 작전판</b>이에요. 가문원이 작전을 걸면 여기 뜨고, <b>참가</b>를 누르면 내 말이 정해진 자리로 가서 같은 턴에 다 같이 쳐요. 강한 적은 그 칸을 누르고 <b>가문 작전 걸기</b>를 누르세요.',hl:'#war',next:1},
  {t:'이제 혼자 해 보세요! 튜토리얼이 끝나면 2분 턴 시계가 다시 흘러요. 막히면 위쪽 <b>❓ 사용설명</b>에서 튜토리얼을 다시 할 수 있어요.',next:1,last:1},
@@ -1517,16 +1518,19 @@ function intentSvg(){const me=L[G.me];if(!me)return'';let s='';const z=G.zoom||1
 {const _rs=rangeSvg;rangeSvg=function(){return _rs()+(G.intent===false?'':intentSvg())}}
 
 // ── 오른쪽 칸을 탭으로: 누른 화면 하나만 펼침 (Chan 12-21) ──
-const TABS=[['sel','🔍 칸'],['army','♟️ 부대'],['civ','🧑‍🌾 백성'],['castle','🏰 생산'],['war','🚩 작전'],['gold','💰 상자'],['swords','🗡️ 검'],['logbox','📜 소식'],['hbox','🏠 가문']];
+const TABS=[['sel','🔍 칸'],['army','♟️ 부대'],['civ','🧑‍🌾 백성'],['castle','⚔️ 병사'],['bldbox','🏗️ 건물'],['war','🚩 작전'],['gold','💰 상자'],['swords','🗡️ 검'],['logbox','📜 소식'],['hbox','🏠 가문']];
 function tabOf(el){const b=el&&el.closest&&el.closest('#right > .box');return b&&TABS.some(t=>t[0]===b.id)?b.id:null}
 function showTab(id,quiet){if(!TABS.some(t=>t[0]===id))return;G.tab=id;try{localStorage.setItem('9swords-tab',id)}catch(e){}tabApply();if(!quiet){const r=$('#right');if(r&&innerWidth<1280){const y=r.getBoundingClientRect().top+scrollY-$('#top').offsetHeight-6;scrollTo({top:y,behavior:'smooth'})}}}
 function tabApply(){const cur=G.tab||'army';TABS.forEach(([id])=>{const e=$('#'+id);if(e)e.classList.toggle('tabhide',id!==cur)});document.querySelectorAll('.anav [data-j]').forEach(b=>b.classList.toggle('on',b.dataset.j===cur));
  const bd=(id,n)=>{const b=document.querySelector(`.anav [data-j=${id}] .bd`);if(b){b.textContent=n||'';b.hidden=!n}};try{const me=L[G.me];if(me){bd('army',idleArmies().length);bd('war',(G.alerts||[]).length)}}catch(e){}}
 (()=>{const nav=$('.anav');if(!nav)return;nav.setAttribute('role','tablist');nav.innerHTML=TABS.map(([id,n])=>`<button data-j="${id}" role="tab">${n}<span class="bd" hidden></span></button>`).join('');
  nav.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>showTab(b.dataset.j));try{G.tab=localStorage.getItem('9swords-tab')||'army'}catch(e){G.tab='army'}tabApply()})();
-{const _r=render;render=function(){const r=_r.apply(this,arguments);try{tabApply()}catch(e){}return r}}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{const bp=$('#castle #bldpart'),bb=$('#bldbox');if(bp&&bb){bb.innerHTML='';bb.appendChild(bp)}tabApply()}catch(e){}return r}}
 // 칸 메뉴의 ℹ️ 자세히 → 칸 탭, 출진 버튼 등 다른 곳에서 부르는 화면은 그 탭을 펼침
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pop [data-pa="info"]');if(b)setTimeout(()=>showTab('sel'),0)},true);
 // 튜토리얼이 짚는 버튼이 숨은 탭 안에 있으면 그 탭을 펼침
 setInterval(()=>{if(G.tut==null)return;const h=document.querySelector('#right .tut-hl');const id=tabOf(h);if(id&&id!==G.tab)showTab(id,true)},300);
+
+// 턴 결과 창은 왼쪽 주인공(장비창) 아래에 붙임 (Chan 12-21)
+(()=>{const r=$('#res'),l=$('#left');if(r&&l)l.appendChild(r)})();
 </script></body></html>
