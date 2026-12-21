@@ -1057,8 +1057,9 @@ function setZoom(nz,cx,cy){const b=$('#mapbox'),svg=$('#map');const oz=G.zoom||1
  b.addEventListener('touchend',e=>{if(e.touches.length<2)p=null});
 })();
 $('#map').addEventListener('click',e=>{if(G.dragged&&Date.now()-G.dragged<200)return;const g=e.target.closest('.t');if(!g||!G.started)return;const id=+g.dataset.id;const me=L[G.me];const a=OCC[id];
- if(a&&a.lord===me.id){G.selA=G.selA===a.id?null:a.id;G.sel=id;G.pop=G.selA?id:null;render();return}
- const sa=G.selA?G.A.find(x=>x.id===G.selA):null;
+ if(a&&a.lord===me.id){G.selA=G.selA===a.id?null:a.id;G.sel=id;G.pop=null;render();return}
+ const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;
+ if(sa){cmdTo(id);return}
  G.sel=id;G.pop=id;render()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){G.selA=null;if(!$('#fx').hidden)fxClose();else render()}});
 
@@ -1166,7 +1167,7 @@ const TUT=[
  {t:'반짝이는 칸이 <b>내 성</b>이에요. 지도에서 내 성을 눌러 보세요.',tile:()=>meL().castle,done:()=>G.sel===meL().castle},
  {t:'오른쪽에 성 정보가 떴어요. <b>🏰 성 자세히 보기</b>를 눌러서 내 성을 크게 보세요.',hl:'#cdet',done:()=>G.sawCastle},
  {t:'성은 매 턴 병사를 뽑아요. 이제 병사를 밖으로 내보내요. <b>내 부대</b>에서 맨 앞 <b>출진</b> 버튼(내 직업의 기본 병사)을 누르세요.',hl:'[data-out]',done:()=>armiesOf(meL()).length>0},
- {t:'성 옆에 금색 테두리 말이 생겼어요. 이게 내 부대예요(지금 골라진 상태). 반짝이는 <b>늑대</b>를 누르면 바로 옆에 작은 메뉴가 떠요. <b>⚔️ 이동 후 공격</b>을 누르세요.',tile:()=>G.tutMon,hl:'#pop [data-pc="go"],#go',enter:tutMon,done:()=>armiesOf(meL()).some(a=>a.ord&&a.ord.k==='atk')||!T[G.tutMon]||!T[G.tutMon].mon},
+ {t:'성 옆에 금색 테두리 말이 생겼어요. 이게 내 부대예요(지금 골라진 상태). 반짝이는 <b>늑대</b>를 왼쪽 클릭하면 바로 공격 명령이 걸려요.',tile:()=>G.tutMon,hl:'#pop [data-pc="go"],#go',enter:tutMon,done:()=>armiesOf(meL()).some(a=>a.ord&&a.ord.k==='atk')||!T[G.tutMon]||!T[G.tutMon].mon},
  {t:'명령을 내렸어요! 이제 위쪽 <b>✅ 턴 넘기기</b>를 눌러요. 누를 때마다 부대가 한 칸씩 가요. 늑대와 싸울 때까지 계속 누르세요.',hl:'#one',enter:()=>G.tutT=G.tick,done:()=>!T[G.tutMon].mon||!armiesOf(meL()).length||G.tick>=G.tutT+12},
  {t:'싸움이 끝났어요! 이번엔 땅을 넓혀요. 내 말을 누르고, <b>흰 테두리(내 땅) 바로 옆 빈 칸</b>을 누르고, 작은 메뉴에서 <b>🦶 여기로 이동</b>을 누른 뒤 턴을 넘기세요. 그 칸에 들어가면 내 땅이 돼요.',hl:'#one',enter:()=>G.tutLand=tilesOf(meL()).length,done:()=>tilesOf(meL()).length>G.tutLand,next:1},
  {t:'<b>⚔️ 병사</b> 탭에서 병종 이름을 누르면 성이 자동으로 뽑는 병종이 되고, <b>+5·+10·+20</b>을 누르면 바로 주문해요. 직업마다 전용 병사가 있어요. 병종 이름을 하나 눌러 보세요.',hl:'#castle [data-pr]',enter:()=>G.tutPr=meL().prod,done:()=>meL().prod!==G.tutPr,next:1},
@@ -1384,7 +1385,7 @@ function popRefresh(){const X=G.pop;const p=$('#pop');if(X==null||!p||!G.started
  POPB.forEach(([id])=>{const b=sel.querySelector('#'+id);if(b&&!b.disabled)acts+=`<button class="pb ${id==='go'||id==='stA'?'pri':''}" data-pc="${id}">${b.textContent.replace(/ · .*$/,'')}</button>`});
  if(!sa&&!acts&&hostile(me,X))acts+='<div class="pm">먼저 내 말을 누르면 여기를 칠 수 있어요</div>';
  if(sa&&X===sa.tile&&sa.out===G.tick&&sa.tile===sa.out0)acts+=`<button class="pb pri" data-pa="uo">↩️ 출진 취소 <small>이번 턴만</small></button>`;
- if(sa&&X===sa.tile)acts+=`<button class="pb" data-pa="home">🏰 성으로 들어가기 <small>${(()=>{const pt=pathTo(sa,L[G.me].castle);return pt?Math.max(1,Math.ceil((pt.length-2)/mvE(sa.type)))+'턴':''})()}</small></button><div class="pm">${UT[sa.type].ic} ${UT[sa.type].n} 고름 · 🦶${mvTxt(sa.type)}<br>파란 칸=이동, 빨간 칸=공격<br>🖱️ 두 번 클릭 = 바로 이동/공격 · 우클릭 = 선택 취소</div>`;
+ if(sa&&X===sa.tile)acts+=`<button class="pb" data-pa="home">🏰 성으로 들어가기 <small>${(()=>{const pt=pathTo(sa,L[G.me].castle);return pt?Math.max(1,Math.ceil((pt.length-2)/mvE(sa.type)))+'턴':''})()}</small></button><div class="pm">${UT[sa.type].ic} ${UT[sa.type].n} 고름 · 🦶${mvTxt(sa.type)}<br>파란 칸=이동, 빨간 칸=공격<br>🖱️ 내 부대 고르고 왼쪽 클릭 = 바로 이동·공격 · 우클릭 = 선택 취소</div>`;
  const as=armiesAt(X),us=as.filter(a=>L[a.lord].h===me.h),them=as.filter(a=>L[a.lord].h!==me.h);const row=a=>{const l=L[a.lord];return`<div class="wr ${a.lord===me.id?'me':''}"><img src="${IMG[H[l.h].k]}" alt=""><span class="wi">${UT[a.type].ic}</span><span>${UT[a.type].n}${a.hero?' 👑':''}<br><small class="mut">${a.lord===me.id?'내 부대':l.name+' · '+H[l.h].n}${a.stance==='def'?' · 🛡️버팀':''}</small></span><b>${a.n}명</b></div>`};
  let who='';if(us.length)who+=`<div class="wg us">🟢 우리 가문 ${us.length}부대</div>`+us.map(row).join('');if(them.length)who+=`<div class="wg them">🔴 적 ${them.length}부대</div>`+them.map(row).join('');if(t.mon&&!t.ash)who+=`<div class="wg them">🔴 몬스터</div><div class="wr"><span class="wi">${monEmo(t.mon)}</span><span>${monName(t.mon)} ${t.mon.lv}단계</span><b>체력 ${t.mon.hp}</b></div>`+(()=>{const d=monDiff(t.mon);return d?`<div class="wr" style="color:${d.c};font-weight:700">난이도 ${d.n} <span class="mut" style="font-weight:400">· ${d.t}</span></div>`:''})();if(t.kind==='castle'&&t.lord>=0){const o=L[t.lord];who+=`<div class="wg ${o.h===me.h?'us':'them'}">${o.h===me.h?'🟢':'🔴'} 성</div><div class="wr"><img src="${IMG[H[o.h].k]}" alt=""><span>${o.id===me.id?'내 성':o.name+'의 성'} Lv ${o.lv}</span><b>수비 ${gsum(o)}</b></div>`}
  p.innerHTML=`<div class="ph"><b>${title}</b></div>${who?`<div class="who">${who}</div>`:''}${odds?`<div class="pm">${sel.querySelector('.chance').parentNode.innerHTML}</div>`:''}<div class="pa">${acts}<button class="pb" data-pa="info">ℹ️ 자세히</button></div><div class="cbar"><button class="tiny px">닫기</button></div>`;
