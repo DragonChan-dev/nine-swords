@@ -206,6 +206,7 @@ body.easy #war,body.easy #gold,body.easy #swords,body.easy .box.more,body.easy .
 .tgtp{animation:tgp 1s ease-in-out infinite}@keyframes tgp{50%{opacity:.35}}
 
 /* C안 정리 (12-21) */
+#chatbox{margin-top:10px}#chatlog{max-height:220px;overflow:auto;display:grid;gap:3px;font-size:12.5px;padding:4px 2px}#chatlog .cm{line-height:1.35}#chatlog .cm.me{opacity:.95}#chatf{display:flex;gap:6px;margin-top:6px}#chatf input{flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid #fff3;background:#0006;color:#fff}
 .hpk{margin:8px 0;padding:8px 10px;border:1px solid #ffd25e55;border-radius:10px;background:#ffd25e0d}.hpr{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px}.hpb{padding:4px 9px;font-size:12.5px;min-height:32px}.hpb.on{background:#ffd25e;color:#222;border-color:#ffd25e;font-weight:900}.hpb:disabled{opacity:.45}
 .incb{margin:8px 0 10px;padding:8px 10px;border:1px solid #6fd07a55;border-radius:10px;background:#6fd07a0d}.incg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px}.inh{font-weight:900;margin-bottom:3px}.inr{display:flex;justify-content:space-between;gap:4px;font-size:11.5px;color:#cfc7dd}.inr b{color:#9be89f}.res .inc{color:#9be89f;font-size:10.5px;margin-left:3px;font-weight:800}
 .htabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}.htabs button{min-height:36px;font-weight:800}.htabs button.on{background:#ffd25e;color:#222;border-color:#ffd25e}
@@ -221,7 +222,7 @@ body.easy .anav [data-j=swords],body.easy .anav [data-j=logbox],body.easy .anav 
 .pb3{grid-area:b;display:flex;gap:3px}.ps{grid-area:s;align-self:center;color:var(--mut);font-size:11.5px}.ob2{min-height:32px;min-width:38px;padding:0 6px;font-size:12.5px;font-weight:800}
 .ql2{display:grid;gap:4px;margin-top:8px}.q2{display:grid;grid-template-columns:auto minmax(40px,1fr) auto auto;gap:6px;align-items:center;font-size:13px;background:#241c2e;border-radius:8px;padding:4px 8px}.q2 .qbar{display:block;height:6px;background:#0006;border-radius:4px;overflow:hidden}.q2 .qbar i{display:block;height:100%;background:var(--gold)}
 #bldbox .bl .b{grid-template-columns:minmax(0,1fr) auto;padding:6px 8px}#bldbox .bl .b small{font-size:11.5px}.bup{min-height:34px!important;font-size:12.5px!important;padding:0 8px!important;line-height:1.15}.bup small{display:block;font-size:10.5px!important;color:#9fd3ff;font-weight:400}
-@media(min-width:1280px){#left #res{position:static;width:auto;max-height:none;margin-top:10px;box-shadow:none}}
+@media(min-width:1280px){#left #res,#right #res{position:static;width:auto;max-height:none;margin-top:10px;box-shadow:none}}
 body.easy #easyb2{display:flex}
 @media(max-width:1439px){#one .hw{display:none}}
 .res .rw{font-style:normal}@media(max-width:1500px){.res .rw{display:none}}#top .me{flex-shrink:0}#top .res,#top .ctl{flex-shrink:0}#clock{overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -1653,4 +1654,25 @@ function heroCan(me,to){const cur=armiesOf(me).find(a=>a.hero),from=cur?cur.tile
  const h=el.querySelector('p.mut')||el.querySelector('h3');h.insertAdjacentHTML('afterend',html);
  el.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>{const v=b.dataset.hp,c=armiesOf(me).find(a=>a.hero);if(v==='home'){const w=heroCan(me,'home');if(w)return toast(w);c.hero=false;toast('👑 주인공이 성으로 돌아왔어요');render();return}
   const t=G.A.find(a=>a.id==v);const w=heroCan(me,t);if(w)return toast(w);if(c)c.hero=false;t.hero=true;toast(`👑 주인공이 ${UT[t.type].n} ${t.n}명 부대에 탔어요`);render()})}catch(e){console.error(e)}return r}}
+
+// 🚩 가문 작전 목표 크게 표시 + AI 가문원이 모이게 (Chan 12-21)
+{const _rs=rangeSvg;rangeSvg=function(){let s=_rs.apply(this,arguments);try{const me=L[G.me];G.ops.forEach(op=>{if(op.done||op.kind!=='atk'||op.h!==me.h)return;const t=T[op.X],left=Math.max(0,op.go-G.tick);
+ const arms=G.A.filter(a=>!a.dead&&a.op===op.id);
+ arms.forEach(a=>{const q=T[a.tile];if(a.tile===op.X)return;s+=`<line x1="${q.x}" y1="${q.y}" x2="${t.x}" y2="${t.y}" stroke="#ff5a4a" stroke-width="2" stroke-dasharray="8 6" opacity=".55" pointer-events="none"><animate attributeName="stroke-dashoffset" values="28;0" dur="1.2s" repeatCount="indefinite"/></line>`});
+ const w=150;s+=`<g pointer-events="none"><polygon points="${hexPts(t.x,t.y,SZ-1)}" fill="#ff3b2f40" stroke="#ff3b2f" stroke-width="4"><animate attributeName="stroke-opacity" values="1;.35;1" dur="1.1s" repeatCount="indefinite"/></polygon>
+ <circle cx="${t.x}" cy="${t.y}" r="${SZ*1.6}" fill="none" stroke="#ff3b2f" stroke-width="2.5" opacity=".7"><animate attributeName="r" values="${SZ*1.1};${SZ*2.1};${SZ*1.1}" dur="1.6s" repeatCount="indefinite"/></circle>
+ <g transform="translate(${t.x} ${t.y-SZ-22})"><rect x="${-w/2}" y="-13" width="${w}" height="26" rx="13" fill="#3a0d0aee" stroke="#ff5a4a" stroke-width="2"/><text x="0" y="1" text-anchor="middle" dominant-baseline="central" style="font:900 12px 'Noto Sans KR',sans-serif;fill:#fff">🚩 가문 작전 · ${left?left+'턴 뒤 돌격':'돌격!'} · ${arms.length}부대</text></g></g>`})}catch(e){}return s}}
+// 사람이 건 작전엔 근처 AI 가문원 부대를 계속 불러 모음 (최대 10부대)
+function opRally(){const me=L[G.me];if(!me)return;G.ops.forEach(op=>{if(op.done||op.kind!=='atk'||!L[op.leader]||!L[op.leader].human)return;const n=G.A.filter(a=>!a.dead&&a.op===op.id).length;if(n>=10)return;
+ const cand=G.A.filter(a=>!a.dead&&!a.op&&L[a.lord].h===op.h&&!L[a.lord].human&&a.type!=='V'&&a.n>=10&&hdi(a.tile,op.X)<=18&&!(a.ord&&a.ord.k==='atk'));
+ if(cand.length){const add=cand.sort((p,q)=>hdi(p.tile,op.X)-hdi(q.tile,op.X)).slice(0,10-n);assign(op,add);add.filter(a=>a.op===op.id).slice(0,1).forEach(a=>{if(Math.random()<.5)chat(L[a.lord],`${tgtName(op.X,L[a.lord])} 작전 합류합니다! 🚩`)})}})}
+{const _t=tick;tick=function(){const r=_t.apply(this,arguments);try{if(G.started&&!G.over)opRally()}catch(e){console.error(e)}return r}}
+// 턴 결과판 → 오른쪽 아래, 왼쪽 아래 = 가문 채팅 (Chan 12-21)
+(()=>{const r=$('#res'),rt=$('#right');if(r&&rt)rt.appendChild(r);const lf=$('#left');if(!lf||$('#chatbox'))return;
+ lf.insertAdjacentHTML('beforeend',`<div class="box" id="chatbox"><h3>💬 가문 채팅</h3><div id="chatlog"></div><form id="chatf" autocomplete="off"><input id="chatin" maxlength="80" placeholder="가문원에게 한마디… (Enter)"><button class="pri" type="submit">보내기</button></form></div>`);
+ $('#chatf').onsubmit=e=>{e.preventDefault();const i=$('#chatin'),v=(i.value||'').trim();if(!v)return;const me=L[G.me];chat(me,v.replace(/[<>&]/g,''));i.value='';
+  const al=L.filter(l=>l.alive!==false&&!l.human&&l.h===me.h);if(al.length&&Math.random()<.7){const o=pick(al);const op=G.ops.find(x=>!x.done&&x.h===me.h&&x.kind==='atk');setTimeout(()=>{chat(o,pick(op?[`${tgtName(op.X,o)} 쪽으로 가고 있어요!`,'작전 표시 보고 움직일게요 🚩','알겠습니다, 영주님!']:['알겠습니다!','좋아요 👍','다음 작전은 어디로 할까요?','성 지키고 있을게요.']));chatDraw()},600)}chatDraw()};
+})();
+function chatDraw(){const el=$('#chatlog');if(!el||!G.chat)return;const me=L[G.me];el.innerHTML=G.chat.slice(0,30).slice().reverse().map(c=>{const l=L[c.l];if(!l)return'';return`<div class="cm${l.human?' me':''}"><b style="color:${l.human?'#ffd25e':H[l.h].c}">${l.human?'나':l.name}</b> ${c.s}</div>`}).join('')||'<p class="mut" style="font-size:12px">가문원들이 여기서 작전을 얘기해요.</p>';el.scrollTop=el.scrollHeight}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(G.started){const n=(G.chat||[]).length+'/'+((G.chat||[])[0]||{}).t;if(chatDraw.k!==n||!$('#chatlog').innerHTML){chatDraw.k=n;chatDraw()}}}catch(e){}return r}}
 </script></body></html>
