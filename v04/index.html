@@ -428,7 +428,10 @@ function newLord(h,name,human){
  let k=0;for(const n of shuffle(t.nb.slice())){const m=T[n];if(k<3&&m.lord<0&&m.kind==='plain'){m.lord=lord.id;m.mon=null;k++}}
  return lord;
 }
-function spawnMon(t,minion){const dc=hd(t,T[G.center])/G.maxd;let lv=clamp(Math.round((1-dc)*12+rnd(6)-2),1,15);if(minion)lv=clamp(lv+3,4,18);t.mon=mkMon(lv,minion)}
+// 성 4칸 안은 약한 몬스터(1~3단계)만 (Chan 12-21 카드)
+const NEARC=4;function nearCastle(t){return L.some(l=>l.alive!==false&&l.castle!=null&&hdi(l.castle,t.id)<=NEARC)}
+function tameNear(t){const m=t.mon;if(!m||m.min||m.guard||!nearCastle(t))return;if(m.lv>3||m.el){t.mon=mkMon(1+rnd(3));t.mon.el=0;t.mon.hp=t.mon.max=Math.round(monPow(t.mon.lv)*monT(t.mon).hp)}}
+function spawnMon(t,minion){const dc=hd(t,T[G.center])/G.maxd;let lv=clamp(Math.round((1-dc)*12+rnd(6)-2),1,15);if(minion)lv=clamp(lv+3,4,18);t.mon=mkMon(lv,minion);if(!minion&&L.length)tameNear(t)}
 function newGame(h,name,hero,world){
  G.world=world||'main';if(!G.zoom)G.zoom=1.5;genMap();L=[];G.A=[];G.aid=1;G.ops=[];G.oid=1;G.chat=[];G.tick=0;G.act=1;G.demon=null;G.over=false;G.log=[];G.sel=-1;G.selA=null;G.me=0;G.heroGo=true;G.revenge=null;G.alerts=[];
  newLord(h,name||'나',true);if(hero){L[0].cls=hero.cls;L[0].hero={cls:hero.cls,face:hero.face,hp:BASE[hero.cls].hp,inj:0,eq:{head:null,chest:null,arms:null,legs:null,weapon:mkItem('weapon',1,0),shield:null,neck:null,ear:null,ring1:null,ring2:null},bag:[mkItem(hero.cls==='knight'?'shield':hero.cls==='archer'?'arms':hero.cls==='builder'?'head':'neck',1,0)]}}
@@ -436,6 +439,7 @@ function newGame(h,name,hero,world){
  T.forEach(t=>{if(t.lord<0&&t.kind!=='capital'&&Math.random()<.2)spawnMon(t)});
  const me=L[0];bfs([me.castle]).forEach((d,i)=>{const t=T[i];if((d===2||d===3)&&t.lord<0&&t.kind!=='capital'&&Math.random()<.5){t.mon=mkMon(1+rnd(2))}});
  if(G.world==='main')hideSwords();
+ T.forEach(tameNear);
  L.forEach(l=>{const u=units(l);l.g[u[0]]+=30;l.prod=u[0];u.slice(1).forEach((k,i)=>l.g[k]+=i===u.length-2?5:12);if(!l.human){spawnArmy(l,u[0],20);spawnArmy(l,u[1],10)}});
  log(`${hn(h)}의 영주 <b>${me.name}</b>, 성 하나와 병사로 시작했어요. 성에서 <b>출진</b>해 부대(말)를 움직여 보세요.`,1);
  chat(L.find(l=>l.h===h&&!l.human),`어서 와, ${me.name}. 우리 가문은 서로 수를 맞춰 움직여. 작전이 뜨면 빈 자리를 채워 줘.`);
