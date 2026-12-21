@@ -1653,20 +1653,6 @@ function incomeHtml(l){const r=incomeOf(l),pct=Math.round((r.lk-1)*1000)/10;cons
 // 백성이 일하는 광산 표시 (Chan 12-21): 주인 없는 광산에 백성이 서 있으면 철 +2
 {const _rs=rangeSvg;rangeSvg=function(){let s=_rs.apply(this,arguments);try{const me=L[G.me];if(!me||!G.started)return s;T.forEach(t=>{if(t.kind!=='mine'||!civOn(me,t.id))return;const ok=workMine(me,t);s+=`<text x="${t.x}" y="${t.y-SZ*.62}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${ok?'#8fe3ff':'#ff8a7a'}" stroke="#000" stroke-width="2.5" paint-order="stroke" style="pointer-events:none">${ok?'⛓️+2':'남의 광산'}</text>`})}catch(e){}return s}}
 
-// 👑 주인공이 탈 부대 고르기 (Chan 12-21): 부대 탭 위에 한눈에
-function heroCan(me,to){const cur=armiesOf(me).find(a=>a.hero),from=cur?cur.tile:me.castle;if(!heroUp(me))return'주인공이 부상 중이에요';
- if(to==='home'){if(!cur)return'이미 성에 있어요';return hdi(from,me.castle)<=1?'':'성 바로 옆 칸에 있어야 성으로 돌아와요'}
- if(to.hero)return'지금 타고 있어요';return hdi(from,to.tile)<=(cur?2:1)?'':cur?'주인공 부대에서 2칸 안에 있는 부대로만 옮겨 탈 수 있어요':'성 바로 옆 칸에 있는 부대만 탈 수 있어요'}
-{const _r=render;render=function(){const r=_r.apply(this,arguments);try{const me=L[G.me],el=$('#army');if(!me||!me.hero||!el)return r;const o=el.querySelector('#hpick');if(o)o.remove();
- const cur=armiesOf(me).find(a=>a.hero),ar=armiesOf(me);
- const btn=(id,lab,why,on)=>`<button class="hpb ${on?'on':''}" data-hp="${id}" ${why&&!on?'disabled':''} title="${on?'지금 여기 있어요':why||'여기로 옮겨요'}">${lab}</button>`;
- const html=`<div id="hpick" class="hpk"><div class="bh"><b>👑 주인공 위치</b><span class="mut" style="font-size:12px">${!heroUp(me)?`🤕 부상 (${me.hero.inj}턴)`:cur?`${UT[cur.type].ic} ${UT[cur.type].n} ${cur.n}명과 함께`:'🏰 성을 지키는 중'}</span></div>
- <div class="hpr">${btn('home','🏰 성',heroCan(me,'home'),!cur)}${ar.map(a=>btn(a.id,`${UT[a.type].ic} ${UT[a.type].n} ${a.n}`,heroCan(me,a),a.hero)).join('')}</div>
- <small class="mut">주인공은 성 옆 칸 부대에 타거나, 지금 탄 부대에서 2칸 안 부대로 옮겨 탈 수 있어요. 탄 부대 공격 최대 2배.</small></div>`;
- const h=el.querySelector('p.mut')||el.querySelector('h3');h.insertAdjacentHTML('afterend',html);
- el.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>{const v=b.dataset.hp,c=armiesOf(me).find(a=>a.hero);if(v==='home'){const w=heroCan(me,'home');if(w)return toast(w);c.hero=false;toast('👑 주인공이 성으로 돌아왔어요');render();return}
-  const t=G.A.find(a=>a.id==v);const w=heroCan(me,t);if(w)return toast(w);if(c)c.hero=false;t.hero=true;toast(`👑 주인공이 ${UT[t.type].n} ${t.n}명 부대에 탔어요`);render()})}catch(e){console.error(e)}return r}}
-
 // 🚩 가문 작전 목표 크게 표시 + AI 가문원이 모이게 (Chan 12-21)
 {const _rs=rangeSvg;rangeSvg=function(){let s=_rs.apply(this,arguments);try{const me=L[G.me];G.ops.forEach(op=>{if(op.done||op.kind!=='atk'||op.h!==me.h)return;const t=T[op.X],left=Math.max(0,op.go-G.tick);
  const arms=G.A.filter(a=>!a.dead&&a.op===op.id);
