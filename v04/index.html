@@ -1539,11 +1539,45 @@ function put(q,M,c,h,lit,hit,dim){if(q.n>=q.N)grow(q,q.N*2);const i=q.n++;q.m.se
 const begin=()=>{for(const k in BT)BT[k].n=0;},finish=()=>{let tri=0;for(const k in BT){const q=BT[k];q.m.count=q.n;q.m.visible=q.n>0;if(!q.n)continue;q.m.instanceMatrix.needsUpdate=q.m.instanceColor.needsUpdate=true;q.g.attributes.iH.needsUpdate=q.g.attributes.iS.needsUpdate=true;tri+=q.n*q.g.attributes.position.count/3;}return tri;};
 const hOf=(k,hero)=>({c:146,K:150,M:140,k:118,B:92,W:78,X:146,V:122}[k]||128)+(hero?34:0);
 
+// ── 부서지는 조각 (Chan 12-23) ── 진 말이 투구, 방패 반쪽, 갑옷 판, 부러진 무기, 나무 조각으로 흩어짐
+// 흰색 자리는 조각마다 다른 색(강철·가문 색·나무)이 곱해지고, 어두운 자리는 그대로 어두움
+const DK='#2a2a30',LT='#ffffff';
+const joinG=ls=>{const P=[],N=[],C=[],c=new THREE.Color();for(let[g,col,x=0,y=0,z=0,rx=0,ry=0,rz=0]of ls){g=g.index?g.toNonIndexed():g;g.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x,y,z);c.set(col);const p=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<p.length;i++){P.push(p[i]);N.push(n[i]);}for(let i=0;i<p.length/3;i++)C.push(c.r,c.g,c.b);}
+ const o=new THREE.BufferGeometry();for(const[k,a]of[['position',P],['normal',N],['color',C]])o.setAttribute(k,new THREE.Float32BufferAttribute(a,3));return o;};
+const flat=(pts,d)=>{const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return g;};
+const arc=(r0,r1,h,a)=>{const g=new THREE.CylinderGeometry(r0,r1,h,6,1,true,0,a);g.translate(0,0,-r0*.7);return g;};
+const SHG={
+ helm:()=>joinG([[new THREE.CylinderGeometry(2.7,3.1,4.6,10,1,true),LT],[new THREE.SphereGeometry(2.72,10,4,0,6.3,0,1.57),LT,0,2.2],[new THREE.BoxGeometry(.5,.7,4.4),DK,2.75,1],[new THREE.BoxGeometry(.6,4.4,.6),'#d9b25a',2.95,-.2],[new THREE.CylinderGeometry(3.2,3.2,.6,10,1,true),'#b9b9b9',0,-2.2],[new THREE.CircleGeometry(2.9,10),'#101014',0,-2.1,0,PI/2]]),
+ shL:()=>joinG([[flat([[-4.2,5],[.4,5.4],[-.7,2.6],[.9,.4],[-.8,-2],[.2,-6.4],[-2.6,-3.8],[-4.1,0]],.9),LT],[flat([[-4.7,5.4],[-3.7,5.4],[-3.5,0],[-2.2,-3.4],[.2,-6.2],[.2,-7],[-3,-4.1],[-4.6,0]],1.3),'#c9ccd2']]),
+ shR:()=>joinG([[flat([[.4,5.4],[4.2,5],[4.1,0],[2.6,-3.8],[.2,-6.4],[-.8,-2],[.9,.4],[-.7,2.6]],.9),LT],[flat([[4.7,5.4],[4.6,0],[3,-4.1],[.2,-7],[.2,-6.2],[2.2,-3.4],[3.5,0],[3.7,5.4]],1.3),'#c9ccd2']]),
+ plate:()=>joinG([[arc(3.6,3,4.8,1.7),LT],[arc(3.75,3.7,.7,1.7),'#d9b25a',0,2.2],[arc(3.2,3.15,.6,1.7),'#a8a8a8',0,-2.2]]),
+ pad:()=>joinG([[new THREE.SphereGeometry(2.7,8,4,0,6.3,0,1.35),LT],[new THREE.CylinderGeometry(2.75,2.95,.8,8,1,true),'#b5b5b5',0,.5]]),
+ blade:()=>joinG([[flat([[-.75,-4.5],[.75,-4.5],[.75,3.2],[.1,2.2],[-.35,4.2],[-.75,3]],.4),LT],[new THREE.BoxGeometry(4,.7,.9),'#d9b25a',0,-4.6],[new THREE.BoxGeometry(.7,2.2,.7),'#5a3a22',0,-6]]),
+ stick:()=>joinG([[new THREE.CylinderGeometry(.5,.5,8,6),LT],[new THREE.ConeGeometry(.5,1.7,5),'#fff2cf',.1,4.7]]),
+ plank:()=>joinG([[flat([[-1.3,-4.6],[1.2,-4],[1.3,3.6],[.5,4.8],[.1,3.7],[-.6,5],[-1.3,3.9]],1),LT],[new THREE.BoxGeometry(2.9,.8,1.3),'#55565c',0,-2.4]]),
+ wheel:()=>joinG([[new THREE.TorusGeometry(3.6,.6,5,12,4.6),LT],...[0,.9,1.8,2.7,3.6].map(a=>[new THREE.BoxGeometry(3.4,.6,.6).translate(1.7,0,0),LT,0,0,0,0,0,a]),[new THREE.CylinderGeometry(.9,.9,1.4,6),'#55565c',0,0,0,PI/2]]),
+ rag:()=>joinG([[flat([[-2.6,3],[2.2,3.4],[2.7,.2],[1.6,-3.6],[.7,-1.7],[-.3,-4.2],[-1.2,-1.9],[-2.3,-3.3]],.25),LT]]),
+ chip:()=>joinG([[new THREE.TetrahedronGeometry(1.1),LT]])};
+let SHR={};
+function initShard(){const st=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.55,roughness:.42,flatShading:true,side:THREE.DoubleSide}),cl=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.05,roughness:.8,flatShading:true,side:THREE.DoubleSide});
+ for(const k in SHG)SHR[k]=inst(SHG[k](),/helm|plate|pad|blade|chip/.test(k)?st:cl,k==='chip'?260:90);}
+// 병종마다 나오는 조각: s 강철, c 가문 색, w 나무
+const KNI=['helm s','shL c','shR c','plate s','plate s','pad s','pad s','blade s','rag c'],HOR=['plate s','plate s','rag c','rag c'],SOFT=['rag c','rag c','rag c','plate s','pad s'],SIE=['plank w','plank w','plank w','plank w','plank w','wheel w','wheel w','stick w','stick w','rag c'];
+const SHS={I:KNI,P:KNI,s:['helm s','shL c','shR c','plate s','plate s','pad s','pad s','stick w','stick w','rag c'],c:[...KNI,...HOR,'stick w'],K:[...KNI,...HOR,'helm s'],a:[...SOFT,'stick w','stick w'],L:['helm s',...SOFT,'stick w','stick w'],M:[...SOFT,'stick w','stick w','plate s'],E:['helm s','plate s','pad s','pad s','plank w','stick w','rag c'],R:['helm s','plate s','pad s','plank w','stick w','rag c'],k:SIE,B:SIE,W:SIE,X:[...SOFT,'stick w'],H:[...SOFT,'stick w'],D:[...SOFT,'plank w','stick w'],V:['rag c','rag c','stick w','stick w','plank w']};
+function shatter(x,y,sc,h,ty,own,dir=0){const col={s:own?'#c4ccd4':'#7a818f',c:mix(H[h].c,'#ffffff',.08),w:'#8a6238'},few=PT.length>160;let ls=SHS[ty]||KNI;if(few)ls=ls.filter((_,i)=>i%2===0);
+ const put=(k,c,big)=>{const a=dir+(rnd()-.5)*4.4,v=(big?16:24)+rnd()*(big?34:48);PT.push({k:'s',g:k,x:x+Math.cos(a)*4*sc,z:(y+FOOT*sc)/F3+Math.sin(a)*4*sc,y:(k==='helm'?24:6+rnd()*18)*sc,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:(k==='helm'?62:26)+rnd()*48,r:sc*(k==='helm'?.82:big?.95+rnd()*.3:.5+rnd()*.9),fl:big?1.1*sc:.4*sc,a:rnd()*6,b:rnd()*6,e:rnd()*6,va:(rnd()-.5)*17,vb:(rnd()-.5)*13,ve:(rnd()-.5)*17,t:0,d:1.15+rnd()*.75,c});};
+ for(const q of ls){const[k,c]=q.split(' ');put(k,col[c],1);}for(let i=0;i<(few?4:12);i++)put('chip',i%3?col[ls===SIE?'w':'s']:col.c,0);}
+function spark(x,y,h){for(let i=0;i<5;i++){const a=rnd()*6.28,v=20+rnd()*30;PT.push({k:'s',g:'chip',x,z:y/F3,y:h,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:20+rnd()*30,r:.6+rnd()*.7,fl:.4,a:1,b:rnd()*6,e:1,va:9,vb:0,ve:9,t:0,d:.35,c:i%2?'#ffe9a8':'#cfc6b8'});}}
+// 조각 하나 움직이고 놓기. 땅에 닿으면 튀다가 누워서 멈춤
+function shardStep(o,dt,cn){o.x+=o.vx*dt;o.z+=o.vz*dt;o.y+=o.vy*dt;o.vy-=190*dt;o.a+=o.va*dt;o.b+=o.vb*dt;o.e+=o.ve*dt;
+ if(o.y<o.fl){o.y=o.fl;o.vy=o.vy<-25?-o.vy*.32:0;o.vx*=.55;o.vz*=.55;o.va*=.5;o.vb*=.5;o.ve*=.5;if(!o.vy&&o.g!=='helm'){const f=Math.min(1,dt*14),T0=o.g==='pad'?0:PI/2;o.a+=(Math.round((o.a-T0)/PI)*PI+T0-o.a)*f;o.e+=(Math.round(o.e/PI)*PI-o.e)*f;}}
+ const q=SHR[o.g],i=cn[o.g]||0;if(i>=q.instanceMatrix.count)return;cn[o.g]=i+1;O.position.set(o.x,o.y,o.z);O.rotation.set(o.a,o.b,o.e,'YXZ');O.scale.setScalar(o.r*Math.min(1,(o.d-o.t)*3.5));O.updateMatrix();q.setMatrixAt(i,O.matrix);q.setColorAt(i,lin(o.c));}
+
 // ── 화면에 그리기와 움직임 ──
 const SC=.285,EL=Math.atan2(F3,K3),SY=Math.hypot(K3,F3); // 말 크기, 내려다보는 각도, 세로 배율
 const FOOT=8; // 칸 가운데보다 조금 앞에 섬
 const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-let SHD,RING,ATL,EMQ,SHR,FLY;
+let SHD,RING,ATL,EMQ,FLY;
 const inst=(g,m,n,s)=>{const q=new THREE.InstancedMesh(g,m,n);q.frustumCulled=false;q.count=0;q.setColorAt(0,new THREE.Color());P3.scene.add(q);return Object.assign(q,s);};
 function init(cv){const r=P3.r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,powerPreference:'high-performance'});r.setPixelRatio(Math.min(devicePixelRatio||1,2));r.setClearColor(0,0);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.25;
  const sc=P3.scene=new THREE.Scene();P3.cam=new THREE.OrthographicCamera(0,1,0,-1,-9000,9000);P3.cam.rotation.x=-EL;P3.cam.updateMatrixWorld();
@@ -1554,7 +1588,7 @@ function init(cv){const r=P3.r=new THREE.WebGLRenderer({canvas:cv,alpha:true,ant
  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,6,32,32,31);gr.addColorStop(0,'rgba(0,0,0,.75)');gr.addColorStop(.55,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);
  SHD=inst(new THREE.PlaneGeometry(112,96).rotateX(-PI/2).translate(9,-.5,-5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false}),600,{renderOrder:-2});
  RING=inst(new THREE.TorusGeometry(39,3.6,4,28).rotateX(PI/2).translate(0,2,0),new THREE.MeshBasicMaterial({toneMapped:false}),600);
- SHR=inst(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:.75,flatShading:true}),500);
+ initShard();
  FLY=inst(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({roughness:.6}),160);
  // 문장 아홉 개를 한 장에 모아 한 번에 그림
  const a=document.createElement('canvas');a.width=a.height=600;ATL=new THREE.CanvasTexture(a);ATL.colorSpace=THREE.SRGBColorSpace;ATL.generateMipmaps=true;const ax=a.getContext('2d');H.forEach((h,i)=>{const im=new Image();im.onload=()=>{ax.drawImage(im,i%3*200,(i/3|0)*200,200,200);ATL.needsUpdate=true;p3Later();};im.src=IMG[h.k];});
@@ -1571,7 +1605,7 @@ let AN=null,PT=[],last=0,slow=.016,cut=0,low=0;
 const TM={go:.55,hit:.98,back:1.12,end:1.6};
 const now=()=>performance.now()/1000;
 function play(prev,ev,list){ // prev: 직전 말 목록, ev: [{a 부대id, t 'melee'|'shoot', x,y 목표}]
- if(calm)return;const P=new Map(prev.map(p=>[p.id,p])),C=new Map(list.map(p=>[p.id,p])),A=AN={t0:now(),m:new Map(),ghost:[],boom:[]};
+ if(calm)return;const P=new Map(prev.map(p=>[p.id,p])),C=new Map(list.map(p=>[p.id,p])),A=AN={t0:now(),m:new Map(),ghost:[],boom:[],ev,pos:new Map(prev.map(p=>[p.id,[p.x,p.y]]))};
  for(const e of ev){const p=P.get(e.a)||C.get(e.a);if(!p)continue;const o=A.m.get(e.a)||{};if(o.hit&&o.t==='melee')continue;o.t=e.t;o.hit=[e.x,e.y];
   if(e.t==='melee'){const d=Math.hypot(e.x-p.x,e.y-p.y);if(d>26){const k=Math.min(1,21/d);o.s=[e.x+(p.x-e.x)*k,e.y+(p.y-e.y)*k];}}A.m.set(e.a,o);}
  for(const c of list){const p=P.get(c.id),o=A.m.get(c.id);if(p&&(p.x!==c.x||p.y!==c.y||o)){const q=o||{};q.a=[p.x,p.y];A.m.set(c.id,q);}else if(o)o.a=[c.x,c.y];}
@@ -1580,13 +1614,11 @@ function play(prev,ev,list){ // prev: 직전 말 목록, ev: [{a 부대id, t 'me
  p3Later();}
 const busy=()=>!!AN||PT.length>0;
 const rnd=()=>Math.random();
-function shatter(x,y,sc,h){const c=H[h].c,n=PT.length>300?8:20;for(let i=0;i<n;i++){const a=rnd()*6.28,v=14+rnd()*40;PT.push({k:'s',x:x+Math.cos(a)*4*sc,z:(y+FOOT*sc)/F3+Math.sin(a)*4*sc,y:(3+rnd()*26)*sc,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:18+rnd()*62,r:(1+rnd()*rnd()*4.4)*sc,s:rnd()*6,t:0,d:.9+rnd()*.8,c:i%3?(i%2?'#8d8780':'#5d5a58'):c});}}
-function spark(x,y,h){for(let i=0;i<5;i++){const a=rnd()*6.28,v=20+rnd()*30;PT.push({k:'s',x,z:y/F3,y:h,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:20+rnd()*30,r:.7+rnd()*.8,s:1,t:0,d:.35,c:i%2?'#ffe9a8':'#cfc6b8'});}}
 function shot(p,x,y,tx,ty){const n=p.ty==='a'||p.ty==='L'||p.ty==='M'?3:1,c=p.ty==='X'?'#c07bff':p.ty==='B'?'#d9b27a':p.ty==='k'?'#77716c':'#fff0cf';for(let i=0;i<n;i++)PT.push({k:'f',x0:x,y0:y,h0:22*p.sc,x1:tx+(n>1?(rnd()-.5)*9:0),y1:ty+(n>1?(rnd()-.5)*7:0),t:-i*.03,d:p.ty==='k'?.42:.34,a:p.ty==='k'?34:p.ty==='B'||p.ty==='X'?4:14,c,r:p.ty==='k'?[5,5,5]:p.ty==='X'?[5,5,5]:p.ty==='B'?[17,1.8,1.8]:[11,.9,.9]});}
-function parts(dt){let i=0,f=0;const keep=[];for(const o of PT){o.t+=dt;if(o.t>=o.d)continue;keep.push(o);
-  if(o.k==='s'){o.x+=o.vx*dt;o.z+=o.vz*dt;o.y+=o.vy*dt;o.vy-=190*dt;if(o.y<o.r*.6){o.y=o.r*.6;o.vy=o.vy<-25?-o.vy*.3:0;o.vx*=.6;o.vz*=.6;}if(i>=500)continue;O.position.set(o.x,o.y,o.z);O.rotation.set(o.s+o.x*.2,o.s,o.z*.2);O.scale.setScalar(o.r*Math.min(1,(o.d-o.t)*3));O.updateMatrix();SHR.setMatrixAt(i,O.matrix);SHR.setColorAt(i++,lin(o.c));}
+function parts(dt){const cn={};let f=0;const keep=[];for(const o of PT){o.t+=dt;if(o.t>=o.d)continue;keep.push(o);
+  if(o.k==='s')shardStep(o,dt,cn);
   else{if(o.t<0||f>=160)continue;const q=o.t/o.d,dx=o.x1-o.x0,dz=(o.y1-o.y0)/F3;O.position.set(o.x0+dx*q,o.h0+(12-o.h0)*q+Math.sin(q*PI)*o.a,(o.y0+FOOT)/F3+dz*q);O.rotation.set(0,-Math.atan2(dz,dx),Math.cos(q*PI)*o.a*.03,'YXZ');O.scale.set(...o.r);O.updateMatrix();FLY.setMatrixAt(f,O.matrix);FLY.setColorAt(f++,lin(o.c));}}
- PT=keep;for(const[q,n]of[[SHR,i],[FLY,f]]){q.count=n;q.visible=n>0;if(n){q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true;}}}
+ PT=keep;for(const[q,n]of[...Object.keys(SHR).map(k=>[SHR[k],cn[k]||0]),[FLY,f]]){q.count=n;q.visible=n>0;if(n){q.instanceMatrix.needsUpdate=true;q.instanceColor.needsUpdate=true;}}}
 let nS=0,nR=0,nE=0;
 function man(p,x,y,face,o,lod){const k=p.ty,s=p.sc*SC*(k==='V'?.92:1)*(k==='K'?1.08:1),lit=p.own?1:0,c=H[p.h].c,hc=SUB[p.h]||'#e8dcc0';
  mk(M0,x+Math.cos(face)*(o.fw||0)*s,(o.up||0)*s,(y+FOOT*p.sc)/F3+Math.sin(face)*(o.fw||0)*s,0,-face,o.lean||0,s);
@@ -1615,7 +1647,7 @@ function draw(list,sl,st,W,Hh,z){const r=P3.r,cv=r.domElement,pr=r.getPixelRatio
     if(!m.f&&q>(m.t==='shoot'?TM.hit-.34:TM.hit-.06)){m.f=1;if(m.t==='shoot'||p.ty==='k')shot(p,x,y,m.hit[0],m.hit[1]);else spark(x+(m.hit[0]-x)*.55,y+FOOT+(m.hit[1]-y)*.55,15*p.sc);}}
    if(m.hurt&&q>TM.hit-.05&&q<TM.hit+.25){o.hx=(TM.hit+.25-q)*2.4;o.lean=(o.lean||0)+.22*(TM.hit+.25-q)/.3;}}
   man(p,x,y,f,o,lod);}
- if(A&&!A.done&&q>=TM.hit){A.done=1;for(const g of A.ghost)if(g.x>left-40&&g.x<left+w+40&&g.y>top-40&&g.y<top+h+40){const m=A.m.get(g.id);const s=m&&m.s?m.s:[g.x,g.y];shatter(s[0],s[1],g.sc,g.h);}}
+ if(A&&!A.done&&q>=TM.hit){A.done=1;for(const g of A.ghost)if(g.x>left-40&&g.x<left+w+40&&g.y>top-40&&g.y<top+h+40){const m=A.m.get(g.id);const s=m&&m.s?m.s:[g.x,g.y];const hit=A.ev&&A.ev.find(e=>Math.hypot(e.x-g.x,e.y-g.y)<4),by=hit&&A.pos&&A.pos.get(hit.a);shatter(s[0],s[1],g.sc,g.h,g.ty,g.own,by?Math.atan2((g.y-by[1])/F3,g.x-by[0]):-1.57);}}
  P3.info.tri=finish();for(const[q2,n]of[[SHD,nS],[RING,nR],[EMQ,nE]]){q2.count=n;q2.visible=n>0;q2.instanceMatrix.needsUpdate=true;if(q2===RING)q2.instanceColor.needsUpdate=true;}EMQ.geometry.attributes.iU.needsUpdate=true;
  parts(dt);r.render(P3.scene,C);P3.info.calls=r.info.render.calls;}
 return{init,draw,play,busy,U,batch,TM,skip(){AN=null;}};
