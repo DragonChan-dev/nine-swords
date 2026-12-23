@@ -363,7 +363,7 @@ const UT={
  s:{n:'창병',ic:'🔱',a:1,d:1.3,mv:1,f:1,i:0,tip:'기병에 강하고 궁병·보병에 약함. 바로 옆 칸에 들어온 적 부대를 멈춰 세움(길막).'},
  c:{n:'기병',ic:'🐎',a:1.3,d:.9,mv:2,f:4,i:3,tip:'한 번에 5칸. 달려와 바로 치면 돌격 +20%. 보병·궁병·장궁병에 강하고 창병·노포에 약함. 비쌈.'},
  a:{n:'궁병',ic:'🏹',a:1.1,d:.7,mv:2,f:1,i:1,tip:'발 빠른 궁병. 한 번에 3칸, 2칸 밖에서 활을 쏨(반격 없음). 창병에 강하고 보병·기병에 약함. 우리 보병이 옆에 붙으면 방어 +20%.'},
- k:{n:'투석기',ic:'🪨',a:.5,d:.5,mv:1,f:2,i:2,tip:'성을 칠 때 힘 3배. 들판 싸움은 약함. 우리 보병이 옆에 붙으면 방어 +20%.'},
+ k:{n:'투석기',ic:'🪨',a:.5,d:.5,mv:1,f:2,i:2,rg:2,tip:'2칸 밖에서 돌을 날림(반격 없음). 성과 타워에 3배, 들판 부대에는 약함. 성벽은 거의 다 깎지만 마지막에 무너뜨리는 건 다른 병사가 붙어서 해야 함. 우리 보병이 옆에 붙으면 방어 +20%.'},
  K:{n:'기사단',ic:'🏇',a:1.8,d:1.6,mv:2,f:6,i:5,g:3,half:1,tip:'기사 전용 정예 중기병(말 탐). 한 번에 3칸, 돌격 +20%. 상성 없이 공방 모두 최강, 장궁병에만 약함. 골드가 들고 절반 속도로 뽑혀 충원이 어려움.'},
  L:{n:'장궁병',ic:'🎯',a:1.2,d:.75,mv:1,f:2,i:1,rg:3,tip:'궁사 전용. 3칸 밖에서 쏨(반격 없음). 갑옷을 뚫어 기사단에 강함. 기병·기마궁수에 약함. 우리 보병이 옆에 붙으면 방어 +20%.'},
  E:{n:'공병',ic:'🛠️',a:.8,d:1.2,mv:1,f:2,i:1,tip:'건축가 기본 병사. 성을 칠 때 힘 4배, 수비도 단단함. 우리 보병이 옆에 붙으면 방어 +20%.'},
@@ -693,11 +693,13 @@ function sack(l,o,op,crew){const p=protect(o),wk=weak(l,o),wm=wk?0:1;const fl=Ma
  if(l.human)toast(wk?'🐣 약자 사냥: 성을 털었지만 얻은 게 거의 없어요':'🔥 성을 무너뜨렸어요! 📦 전리품 상자 +1');
  castleFall(o,l)}
 // 이동 후 사격(Chan 12-20 카드): 움직인 턴은 위력 70%, 기마궁수는 100%
+// 투석기(Chan 12-23): 2칸 사격, 성·타워 3배. wall=성벽 깎는 비율(다른 사격은 .08)
+const SIEGE={wall:.9,x:3};
 function shoot(a,X,hz,mf){const l=L[a.lord];a.acted=G.tick;(G.bt=G.bt||[]).push(X);const p=(mf||1)*a.n*UT[a.type].a*atkM(l)*(1+support(l.h,X,a).v*.5)*(a.hero&&heroUp(l)?1.3:1);
  if(hz.k==='army'){const b=hz.b;const k=Math.max(1,Math.round(p*umul(a,b.type)*ctr(a.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])/cursed(b)/guarded(b)*hpF(b.type)));b.n-=k;gainXp(l,k);if(a.type==='X'){b.curse=G.tick+3;if(L[b.lord].human)log(`🔮 ${ln(l)}의 저주사가 내 ${UT[b.type].n}에 저주를 걸었어요(3턴 공격·방어 -25%).`)}if(L[b.lord].human&&k>3)log(`${UT[a.type].ic} ${ln(l)}의 ${UT[a.type].n}이 내 ${UT[b.type].n}을 쏴서 ${k}명이 쓰러졌어요.`);if(b.n<3){kill(b,true);if(opOf(l.h,X))opOf(l.h,X).win=true;l.gold+=8}}
  else if(hz.k==='mon'){hz.m.hp=Math.max(1,Math.round(hz.m.hp-p*.5))}
- else if(hz.k==='tower'){hz.tw.hp=Math.max(1,Math.round(hz.tw.hp-p*.3))}
- else if(hz.k==='castle'){const o=hz.o,tot=gsum(o);chpOf(o);o.chp=Math.max(1,o.chp-Math.round(p*.08*finalM()));o.chit=G.tick;cdmAdd(o,[a],null,Math.round(p*.08*finalM()));if(tot>0){const k=Math.min(tot,Math.max(1,Math.round(p*.1/defM(o))));UK.forEach(t=>o.g[t]=Math.max(0,o.g[t]-Math.round(k*o.g[t]/tot)))}}}
+ else if(hz.k==='tower'){const kk=a.type==='k',w=hz.tw,o=hz.o;w.hp=Math.max(kk?0:1,Math.round(w.hp-p*.3*(kk?SIEGE.x:1)));if(w.hp<=0){T[X].tower=null;gainXp(l,20+w.lv*15);l.gold+=10*w.lv;const op=opOf(l.h,X);if(op)op.win=true;if(l.human||o.human)log(`💥 ${ln(l)}의 투석기가 ${ln(o)}의 ${w.lv}단계 타워를 부쉈어요.`,1)}}
+ else if(hz.k==='castle'){const o=hz.o,tot=gsum(o),kk=a.type==='k';chpOf(o);const cd=Math.max(0,Math.min(o.chp-1,Math.round(p*(kk?SIEGE.wall:.08)*finalM())));o.chp-=cd;o.chit=G.tick;cdmAdd(o,[a],null,cd);if(kk&&typeof fxAdd==='function'&&(l.human||o.human))fxAdd(X,`🧱 성벽 -${cd} (${o.chp}/${chpMax(o)})`,o.human?'bad':'good');if(tot>0){const k=Math.min(tot,Math.max(1,Math.round(p*.1*(kk?SIEGE.x:1)/defM(o))));UK.forEach(t=>o.g[t]=Math.max(0,o.g[t]-Math.round(k*o.g[t]/tot)))}}}
 const swappable=(n,a)=>{const b=OCC[n];return!T[n].brawl&&!T[a.tile].brawl&&!T[n].mon&&b&&!b.dead&&b!==a&&L[b.lord].h===L[a.lord].h&&(!b.ord||a.op&&b.op===a.op)&&!b.acted};
 function bfsTo(X,a){const h=L[a.lord].h;return bfs([X],n=>passable(n)||n===a.tile||OCC[n]&&L[OCC[n].lord].h===h)}
 function step(a){
@@ -709,7 +711,7 @@ function step(a){
  let hz=hostile(l,X);
  if(o.k==='atk'&&!hz){if(T[X].kind==='castle'||!passable(X)){a.ord=null;return}}
  if(rng(a.type)&&hz&&o.k==='atk'&&hdi(a.tile,X)<=rng(a.type)){shoot(a,X,hz);return}
- if(UT[a.type].slow&&G.tick%UT[a.type].slow&&!T[a.tile].nb.includes(X))return;
+ if(UT[a.type].slow&&G.tick%UT[a.type].slow&&!((hz||T[X].kind==='castle')&&T[a.tile].nb.includes(X)))return;
  let steps=UT[a.type].mv,moved=0;
  while(steps>0){
   if(T[a.tile].nb.includes(X)){
@@ -898,7 +900,7 @@ function piecesSvg(){const me=L[G.me];let s='',ln2='';
  const stk={};G.A.forEach(a=>{if(!a.dead)(stk[a.tile]=stk[a.tile]||[]).push(a)});
  Object.entries(stk).forEach(([X,as])=>{const t=T[X];if(as.length>1||t.brawl&&t.mon){const hs=new Set(as.map(a=>L[a.lord].h));if(hs.size>1||t.mon)s+=`<polygon points="${hexPts(t.x,t.y,SZ-2)}" fill="none" stroke="#ff4d3d" stroke-width="2.5" stroke-dasharray="4 3"><animate attributeName="stroke-dashoffset" values="0;14" dur="1s" repeatCount="indefinite"/></polygon><text class="lbl" x="${t.x}" y="${t.y-SZ+3}" style="font-size:8px;fill:${t.peace?'#cfe5ff':'#ff8a7a'}">${t.peace?'🤝대치':'⚔️난전'}</text>`}});
  G.A.forEach(a=>{if(a.dead)return;const l=L[a.lord],t0=T[a.tile];const mine=a.lord===me.id,ally=l.h===me.h;const sk=stk[a.tile],ci=sk.indexOf(a),cn=sk.length+(t0.mon?1:0),sc=cn>2?.55:cn>1?.7:1;const ps=PSLOT(cn,ci);const t=cn>1?{x:t0.x+ps[0],y:t0.y+ps[1]}:t0;
-  if(a.ord&&ally){const g=T[a.ord.to];ln2+=`<line x1="${t.x}" y1="${t.y}" x2="${g.x}" y2="${g.y}" stroke="${mine?'#ffd25e':mix(H[l.h].c,'#ffffff',.5)}" stroke-width="${mine?2.5:1.8}" stroke-dasharray="${a.ord.k==='atk'?'2 0':'5 4'}" opacity=".85" marker-end="url(#ar)"/>`;if(mine&&a.ord.k==='atk')ln2+=`<circle class="tgtp" cx="${g.x}" cy="${g.y}" r="${SZ*.8}" fill="none" stroke="#ff4d4d" stroke-width="3"/><text class="emo tgtp" x="${g.x+12}" y="${g.y-12}" font-size="13">🎯</text>`}
+  if(a.ord&&ally&&!(mine&&shotPlan(a))){const g=T[a.ord.to];ln2+=`<line x1="${t.x}" y1="${t.y}" x2="${g.x}" y2="${g.y}" stroke="${mine?'#ffd25e':mix(H[l.h].c,'#ffffff',.5)}" stroke-width="${mine?2.5:1.8}" stroke-dasharray="${a.ord.k==='atk'?'2 0':'5 4'}" opacity=".85" marker-end="url(#ar)"/>`;if(mine&&a.ord.k==='atk')ln2+=`<circle class="tgtp" cx="${g.x}" cy="${g.y}" r="${SZ*.8}" fill="none" stroke="#ff4d4d" stroke-width="3"/><text class="emo tgtp" x="${g.x+12}" y="${g.y-12}" font-size="13">🎯</text>`}
   const d3=typeof P3!=='undefined'&&P3.on&&P3.ok,bx=d3?13.5:9,by=d3?8:-9,bd=mine?'#ffd25e':ally?'#ffffff':'#1a1a1a';if(d3)G.p3.push({id:a.id,ty:a.sup?'W':a.type,x:t.x,y:t.y,h:l.h,bd,sc,own:ally,hero:!!a.hero,go:a.ord&&T[a.ord.to]?[T[a.ord.to].x,T[a.ord.to].y]:null,X:a.tile});
   if(cn>1){s+=`<g class="pc">`+(d3?'':pieceSvg(t.x,t.y,PSH[a.type]||'p',H[l.h].c,mine?'#ffd25e':ally?'#ffffff':'#111',mine?2:ally?1.3:1,sc))+`<text class="lbl" x="${t.x}" y="${t.y+9}" style="font-size:7px">${a.n}</text></g>`;return}
   s+=`<g class="pc">`+(d3?'':pieceSvg(t.x,t.y,PSH[a.type]||'p',H[l.h].c,mine?'#ffd25e':ally?'#ffffff':'#111',mine?2:ally?1.3:1));
@@ -939,7 +941,7 @@ function renderSel(){
  else if(ar&&sa&&ar===sa){title=`📍 고른 부대가 있는 칸`;desc=`<span class="mut" style="font-size:12.5px">${UT[ar.type].tip}</span>`}
  else if(ar){const l=L[ar.lord];title=`${UT[ar.type].ic} ${l.name}의 ${UT[ar.type].n} ${ar.n}명${ar.hero?' 👑':''}`;desc=`${H[l.h].n} 가문 · ${UT[ar.type].tip}`}
  else if(t.tower&&t.tower.fort){const w=t.tower,l=L[w.lord];title=`🏯 ${l.name}의 거점 (작은 성)`;desc=`${H[l.h].n} 가문 · 내구 ${w.hp}/${twHp(1)>w.hp?FORT_HP:FORT_HP} · 매 턴 식량 +3·철 +1, 땅 한도 +3, 2칸 안 적 부대 하나를 쏴요. 백성이 ${FORT_T}턴 버텨서 세웠어요.`}
- else if(t.tower){const w=t.tower,l=L[w.lord];title=`🗼 ${l.name}의 방어 타워 ${w.lv}단계`;desc=`${H[l.h].n} 가문 · 내구 ${w.hp}/${twHp(w.lv)} · 매 턴 ${twRng(w.lv)}칸 안 적 부대 하나를 쏴요 (약 ${2+w.lv*3}명). 성 방어 +${w.lv*4}%. 투석기·공병은 타워 칠 때 2배.`}
+ else if(t.tower){const w=t.tower,l=L[w.lord];title=`🗼 ${l.name}의 방어 타워 ${w.lv}단계`;desc=`${H[l.h].n} 가문 · 내구 ${w.hp}/${twHp(w.lv)} · 매 턴 ${twRng(w.lv)}칸 안 적 부대 하나를 쏴요 (약 ${2+w.lv*3}명). 성 방어 +${w.lv*4}%. 투석기는 타워 칠 때 3배, 공병은 2배.`}
  else if(t.ruin){title='🏚️ 무너진 성터';desc='무너진 성이 있던 자리예요. 지나가거나 차지할 수 있어요.'}
  else if(t.kind==='capital'){title=`${H[t.h].n} 본성`;desc='가문의 본거지예요. 공격할 수 없어요.'}
  else if(t.kind==='castle'){const l=L[t.lord];title=`${l.name}의 성 (Lv ${l.lv})`;desc=`${H[l.h].n} 가문 · 수비병 ${UK.filter(k=>l.g[k]).map(k=>UT[k].ic+l.g[k]).join(' ')||'없음'} · 성 방어력 ${castleDef(l)}${l.shield>0&&!l.swords?' · 🛡️ 보호막':''}${l.swords?` · 🗡️ 검 ${l.swords}자루`:''}`}
@@ -1734,13 +1736,14 @@ function fxFlush(){if(!FXQ.length)return;const box=$('#mapbox');if(!box){FXQ.len
  r.atk=[...set];r.atk2=r.atk2.filter(X=>!set.has(X));return r}}
 // 예상 결과(내 손실 / 적 손실)
 function predict(sa,X,mvd){const me=L[sa.lord],hz=hostile(me,X);if(!hz)return null;const rg=rng(sa.type);
+ if(rg&&hz.k==='mon'&&!T[X].brawl){const fr=mvd||hdi(sa.tile,X)>rg,p=(fr&&sa.type!=='M'?.7:1)*sa.n*UT[sa.type].a*atkM(me)*(1+support(me.h,X,sa).v*.5)*(sa.hero&&heroUp(me)?1.3:1);return{txt:`${UT[sa.type].ic} 사격${fr?(sa.type==='M'?' (이동 후)':' (이동 후 70%)'):''}`,sub:`${monEmo(hz.m)} 체력 -${Math.round(p*.5)}`,col:'#7fc97a'}}
  if(hz.k==='mon'||hz.brawl&&hz.k!=='army'){const m=T[X].mon;if(!m)return{txt:'난전에 뛰어듦',col:'#ffcf6a'};const f=monFight(sa,m),d=monDiff(m);
   return{txt:`${d?d.n:''} · 약 ${f.turns}턴`,sub:`내 -${f.lost} / ${monEmo(m)} 체력 -${Math.round(atkVal(sa,'mon')*.3)}/턴`,col:d?d.c:'#ffcf6a'}}
  const e=estimate(sa,X);const far=rg&&(mvd||hdi(sa.tile,X)>rg);
  if(rg&&hz.k==='army'){const b=hz.b,p=(far&&sa.type!=='M'?.7:1)*sa.n*UT[sa.type].a*atkM(me)*(1+support(me.h,X,sa).v*.5);
   const k=Math.min(b.n,Math.max(1,Math.round(p*umul(sa,b.type)*ctr(sa.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])/cursed(b)/guarded(b)*hpF(b.type))));
   return{txt:`${UT[sa.type].ic} 사격${far?(sa.type==='M'?' (이동 후)':' (이동 후 70%)'):''}`,sub:`내 -0 / 적 -${k}`,col:'#7fc97a'}}
- if(rg)return{txt:`${UT[sa.type].ic} 사격${far?' (이동 후)':''}`,sub:'반격 없음',col:'#7fc97a'};
+ if(rg){const w=sa.type==='k'?Math.round((far?.7:1)*sa.n*UT.k.a*atkM(me)*(1+support(me.h,X,sa).v*.5)*(sa.hero&&heroUp(me)?1.3:1)*(hz.k==='castle'?SIEGE.wall*(typeof finalM==='function'?finalM():1):.3*SIEGE.x)):0;return{txt:`${UT[sa.type].ic} 사격${far?' (이동 후 70%)':''}`,sub:w?`${hz.k==='castle'?'성벽':'타워'} -${w} · 반격 없음`:'반격 없음',col:'#7fc97a'}}
  const A=e.A*((sa.type==='c'||sa.type==='K')&&!T[sa.tile].nb.includes(X)?1.2:1),D=e.D,pc=chance(A,D),col=pc>.75?'#7fc97a':pc>.35?'#ffcf6a':'#ff7b7b',tag=pc>.75?'유리':pc>.35?'비슷':'불리';
  if(hz.k==='army'){const b=hz.b;let my,en;if(A>D){const left=Math.sqrt(1-(D/A)**2);my=sa.n-Math.max(1,Math.round(sa.n*keep(sa,left)));en=`${b.n} 전멸`}
   else{my=Math.round(sa.n*Math.min(.95,.6*hpF(sa.type)));en=b.n-Math.max(1,Math.round(b.n*keep(b,1-Math.min(.5,A/D*.35))))}
@@ -1981,15 +1984,28 @@ function aimTgts(a,M){const l=L[a.lord],rg=rng(a.type);return T.filter(t=>{if(t.
   if(M!=null){const rg=rng(sa.type);T.forEach(t=>{if(t.id!==M&&t.kind!=='capital'&&hdi(M,t.id)<=rg)s+=hpoly(t.id,'none','#ff8a7a99',{w:1.2,in:4.5,dash:'3 3'})})}
   on=true;try{s+=_r.apply(this,arguments)}finally{on=false}
   if(M!=null)s+=hpoly(M,'#2f86ff55','#ffffff',{w:3,in:3});
-  G.A.forEach(a=>{const o=a.ord;if(a.dead||a.lord!==G.me||!o||o.k!=='move'||!o.then)return;const b=o.then.army?G.A.find(x=>x.id===o.then.army&&!x.dead):null,m=T[o.to],x=T[b?b.tile:o.then.to];if(!m||!x)return;
-   s+=`<g pointer-events="none"><line x1="${m.x}" y1="${m.y}" x2="${x.x}" y2="${x.y}" stroke="#000a" stroke-width="5"/><line x1="${m.x}" y1="${m.y}" x2="${x.x}" y2="${x.y}" stroke="#ff4d4d" stroke-width="2.6" marker-end="url(#ar)"/><circle class="tgtp" cx="${x.x}" cy="${x.y}" r="${SZ*.8}" fill="none" stroke="#ff4d4d" stroke-width="3"/></g>`});
   return s}}
 // 파란 칸으로 표시한 곳은 실제로 도착하게: 사람이 내린 이동은 적 옆을 스치지 않는 길이 있으면 그 길로 감
+let safePath;
 {let W=null;const _b=bfsTo;bfsTo=function(X,a){const d=_b.apply(this,arguments);if(W&&W.a===a&&W.p[W.p.length-1]===X){const i=W.p.indexOf(a.tile);if(i>=0&&i<W.p.length-1&&(W.p[i+1]===X||passFor(W.p[i+1],a))){const e=new Array(T.length).fill(1e9);W.p.forEach((n,k)=>e[n]=W.p.length-1-k);return e}}return d};
- const safe=a=>{const X=a.ord.to,mv=UT[a.type].mv,d=reachOf(a,mv);if(!(d[X]<=mv))return null;const h=L[a.lord].h,zoc=n=>T[n].nb.some(m=>{const b=OCC[m];return b&&!b.dead&&b.type!=='V'&&L[b.lord].h!==h});
+ safePath=a=>{const X=a.ord.to,mv=UT[a.type].mv,d=reachOf(a,mv);if(!(d[X]<=mv))return null;const h=L[a.lord].h,zoc=n=>T[n].nb.some(m=>{const b=OCC[m];return b&&!b.dead&&b.type!=='V'&&L[b.lord].h!==h});
   const p=[X];let c=X;while(c!==a.tile){const n=T[c].nb.find(m=>d[m]===d[c]-1&&(m===a.tile||!zoc(m)));if(n==null)return null;p.unshift(n);c=n}return p};
  const _s=step;step=function(a){const l=a&&L[a.lord],o=a&&a.ord;if(!o||o.k!=='move'||o.army||a.dead||a.acted===G.tick||!T[o.to]||o.to===a.tile||T[o.to].kind==='castle'||!(l.pl!==undefined?l.pl:l.human))return _s.apply(this,arguments);
-  const p=safe(a);if(!p)return _s.apply(this,arguments);W={a,p};try{return _s.apply(this,arguments)}finally{W=null}}}
+  const p=safePath(a);if(!p)return _s.apply(this,arguments);W={a,p};try{return _s.apply(this,arguments)}finally{W=null}}}
+// ── 갈 자리 표시 (Chan 12-23) ── 이동한 뒤 쏘는 명령은 어디로 가서 어디를 쏘는지 턴이 넘어갈 때까지 보임
+// 돌려주는 값: {p:지나갈 칸들, M:멈춰서 쏠 칸, X:쏠 칸(없으면 null), n:걸리는 턴}
+// 공성 병기는 2턴에 한 번만 움직이므로 다음에 움직이는 턴부터 셈
+const planN=(a,i)=>{const s=UT[a.type].slow;return s?s*Math.ceil(i/UT[a.type].mv)-((G.tick+1)%s?0:s-1):Math.ceil(i/UT[a.type].mv)};
+function shotPlan(a){const o=a&&a.ord,rg=a?rng(a.type):0;if(!o||!rg||a.sup||a.dead||!T[o.to]||o.to===a.tile)return null;
+ if(o.k==='move'){if(T[o.to].kind==='castle')return null;const p=safePath(a)||pathTo(a,o.to);if(!p||p.length<2)return null;const th=o.then,b=th&&th.army?G.A.find(x=>x.id===th.army&&!x.dead):null;
+  return{p,M:o.to,X:th?(b?b.tile:th.to):null,n:planN(a,p.length-1)}}
+ if(o.k!=='atk'||o.demon)return null;const b=o.army?G.A.find(x=>x.id===o.army&&!x.dead):null,X=b?b.tile:o.to;if(hdi(a.tile,X)<=rg)return null;
+ const q=pathTo(a,X);if(!q)return null;const i=q.findIndex(n=>hdi(n,X)<=rg);if(i<1)return null;return{p:q.slice(0,i+1),M:q[i],X,n:planN(a,i)}}
+{const _r=rangeSvg;rangeSvg=function(){let s=_r.apply(this,arguments);try{G.A.forEach(a=>{if(a.dead||a.lord!==G.me)return;const w=shotPlan(a);if(!w)return;const m=T[w.M],x=w.X!=null?T[w.X]:null,pts=w.p.map(n=>`${T[n].x},${T[n].y}`).join(' ');
+  s+=`<g pointer-events="none" class="plan"><polyline points="${pts}" fill="none" stroke="#000b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pts}" fill="none" stroke="#ffd25e" stroke-width="3" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(x){const dx=x.x-m.x,dy=x.y-m.y,l=Math.hypot(dx,dy)||1,ex=x.x-dx/l*SZ*.55,ey=x.y-dy/l*SZ*.55,sx=m.x+dx/l*SZ*.6,sy=m.y+dy/l*SZ*.6;
+   s+=`<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="#000b" stroke-width="6"/><line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="#ff4d4d" stroke-width="3"/><polygon points="${ex+dx/l*7},${ey+dy/l*7} ${ex-dy/l*6},${ey+dx/l*6} ${ex+dy/l*6},${ey-dx/l*6}" fill="#ff4d4d" stroke="#000" stroke-width="1"/><circle class="tgtp" cx="${x.x}" cy="${x.y}" r="${SZ*.8}" fill="none" stroke="#ff4d4d" stroke-width="3"/>`}
+  s+=`<polygon points="${hexPts(m.x,m.y,SZ-3)}" fill="#ffd25e40" stroke="#ffd25e" stroke-width="3"/><g opacity=".75">${pieceSvg(m.x,m.y+1,PSH[a.type]||'p',H[L[a.lord].h].c,'#ffd25e',1.2,.8)}</g><text class="emo" x="${m.x+11}" y="${m.y-9}" font-size="11">${UT[a.type].ic}</text><text class="lbl" x="${m.x}" y="${m.y+17}" style="font-size:8px;fill:#ffe9a8">${w.n>1?w.n+'턴 뒤 ':''}${x?'여기서 쏨':'여기로 이동'}</text></g>`})}catch(e){console.warn(e)}return s}}
 
 // ── 턴이 넘어갈 때 말이 직접 싸우는 모습 ── 규칙은 건드리지 않고, 누가 누구를 쳤는지만 적어 두었다가 보여 줌
 let warPlay;
@@ -2266,7 +2282,7 @@ function showEnd(){clearSave();const me=L[G.me],win=G.win===me.h,M=G.match;const
 
 // ── 사용설명 ──
 const HELP=()=>`<h2>사용설명</h2><p>상대 편의 <b>성과 부대를 모두</b> 박살내면 이겨요. 모두가 동시에 명령을 내리고, 턴이 끝나면 한꺼번에 처리돼요.</p>
-<h3>움직이기</h3><ul><li>내 부대(금색 테두리)를 누르고 칸을 누르면 바로 이동하거나 공격해요. 파란 칸은 이번 턴에 갈 곳, 빨간 칸은 칠 곳이에요.</li><li>🏹 궁병처럼 멀리서 쏘는 부대는 갈 칸을 누르고, 이어서 빨간 적을 누르면 같은 턴에 가서 쏴요. 움직인 턴은 위력 70%(기마궁수는 100%).</li><li>우클릭이나 <kbd>Esc</kbd>는 선택 취소, <kbd>N</kbd>은 다음 부대, <kbd>R</kbd>은 적 범위, <kbd>Space</kbd>는 턴 넘기기.</li><li>같은 편이 옆에 붙거나 같은 턴에 같이 치면 훨씬 세져요. 혼자 들이받으면 잘 져요.</li></ul>
+<h3>움직이기</h3><ul><li>내 부대(금색 테두리)를 누르고 칸을 누르면 바로 이동하거나 공격해요. 파란 칸은 이번 턴에 갈 곳, 빨간 칸은 칠 곳이에요.</li><li>🏹 궁병처럼 멀리서 쏘는 부대는 갈 칸을 누르고, 이어서 빨간 적을 누르면 같은 턴에 가서 쏴요. 움직인 턴은 위력 70%(기마궁수는 100%).</li><li>🪨 투석기는 2칸 밖에서 성과 타워에 3배로 쏴요. 성벽을 깎아 두면 마지막에는 다른 병사가 붙어서 무너뜨려야 해요.</li><li>우클릭이나 <kbd>Esc</kbd>는 선택 취소, <kbd>N</kbd>은 다음 부대, <kbd>R</kbd>은 적 범위, <kbd>Space</kbd>는 턴 넘기기.</li><li>같은 편이 옆에 붙거나 같은 턴에 같이 치면 훨씬 세져요. 혼자 들이받으면 잘 져요.</li></ul>
 <h3>부대와 병사</h3><ul><li>부대는 3개로 시작해 최대 5개. 성 레벨 3마다 하나, 지휘소 한 단계마다 하나 늘어요.</li><li>부대는 내 성에서 출발해요. 성 안에 있는 동안은 성을 함께 지켜요.</li><li>성은 매 턴 병사를 뽑아요. 부대 탭에서 출진하거나 보충하고, 부대를 나누거나 보급부대를 보낼 수 있어요.</li><li>백성은 공격은 못 하지만 땅과 광산을 차지해요. 들판에서 ${FORT_T}턴 버티면 거점을 세워요.</li></ul>
 <h3>성이 무너지면</h3><ul><li>성벽이 0이 되면 성, 땅, 건물을 잃어요. 같은 편 성이 남아 있으면 ${REVIVE}턴 뒤 그 옆에서 한 번 다시 일어서요(${FINAL}턴 전에 무너졌을 때만).</li><li>같은 편 성이 모두 무너지면 남은 부대는 매 턴 20%씩 줄어요.</li></ul>
 <h3>검과 결전</h3><ul><li>전장 가운데 금색 칸의 검은 수호 몬스터가 지켜요. 한 자루마다 우리 편 모두 공격 +8%. 검을 가진 성을 무너뜨리면 빼앗아요.</li><li>${DAY}턴마다 마지막 ${WAR}턴은 검의 시간이에요. 성 방어가 40% 줄고 전쟁 경험치가 2배예요.</li><li>${FINAL}턴부터 결전: 성 방어와 병사 생산이 점점 줄고 성벽 피해가 커져요. ${CRUMBLE}턴부터는 성벽이 저절로 무너져요.</li></ul>
