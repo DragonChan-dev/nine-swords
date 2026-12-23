@@ -2225,7 +2225,7 @@ function showMenu(){G.started=false;G.paused=false;$('#ov').hidden=true;$('#res'
  <nav class="mopts" aria-label="게임 고르기">
  <button id="mroom" class="mo"><b>방 만들기</b><span>친구들과 한 판, 최대 10명</span></button>
  <button id="msolo" class="mo main"><b>단일 게임</b><span>AI와 바로 한 판, 약 20분</span></button>
- <a id="mmain" class="mo" href="${MAIN_URL}" target="_blank" rel="noopener"><b>메인 시나리오 접속</b><span>성을 키우며 큰 세계에서 싸우기</span></a></nav>
+ <a id="mmain" class="mo" href="${MAIN_URL}" target="_blank" rel="noopener"><b>메인 시나리오 접속</b><span>성을 키우며 큰 세계에서 싸우기</span><i>시험판 · 컴퓨터와 혼자</i></a></nav>
  ${cont?`<button id="mcont" class="mcont">하던 판 이어하기 · ${sv.match.mode} · ${sv.tick}턴</button>`:''}</div>`;
  $('#msolo').onclick=()=>setupSolo();const c=$('#mcont');if(c)c.onclick=()=>{if(!loadGame())return toast('저장된 판을 불러오지 못했어요.');beginPlay()}}
 const SOLO={mode:'2:2',h:0,cls:'knight',face:FACES[0],name:'',diff:'norm',spd:'턴 30초'};try{Object.assign(SOLO,JSON.parse(localStorage.getItem('9sm-solo')||'{}'))}catch(e){}
@@ -2458,9 +2458,27 @@ async function netStart(n=0){const r=await rpc('mr_poll',my({p_ver:NET.ver,p_cha
 {const _e=showEnd;showEnd=function(){_e.apply(this,arguments);if(!NET.on||SIM)return;const r=$('#e1').parentNode;r.innerHTML='<button class="pri" id="e1">방으로 돌아가기</button><button id="e3">방 나가기</button>';
  $('#e1').onclick=()=>{rpc('mr_back',my({})).catch(()=>{}).then(()=>{G.started=false;NET.mid=null;NET.lk='';lastPoll=0;if(NET.st)NET.st.status='wait';overlay('<h2>방으로 돌아가는 중이에요…</h2>')})};$('#e3').onclick=()=>{netStop(true);dropRoom();showMenu()}}}
 // 첫 화면 버튼과 초대 링크
-{const _m=showMenu;showMenu=function(){_m.apply(this,arguments);const b=$('#mroom');b.onclick=()=>roomSetup();if(!ROOM_LIVE&&!b.querySelector('i'))b.insertAdjacentHTML('beforeend','<i>준비 중</i>');
+{const _m=showMenu;showMenu=function(){_m.apply(this,arguments);if(netHere())$('#mmain').removeAttribute('target');const b=$('#mroom');b.onclick=()=>roomSetup();if(!ROOM_LIVE&&!b.querySelector('i'))b.insertAdjacentHTML('beforeend','<i>준비 중</i>');
  const s=ROOM_LIVE&&netHere()&&roomSaved();if(s){const c=document.createElement('button');c.className='mcont';c.id='mback';c.textContent=`하던 방으로 돌아가기 · ${s.code}`;c.onclick=()=>netGo(s);$('.mbody').appendChild(c)}}}
 showMenu();
 {let c='';try{c=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5)}catch(e){}
+ // 사이트 첫 화면에서 고르고 들어온 경우: ?go=room·solo·cont
+ let go='';try{go=new URLSearchParams(location.search).get('go')||'';if(go)history.replaceState(null,'',location.pathname)}catch(e){}
+ if(go==='room')roomSetup();else if(go==='solo')setupSolo();else if(go==='cont'&&$('#mcont'))$('#mcont').click();
  if(c&&ROOM_LIVE&&netHere()){const s=roomSaved();if(s&&s.code===c)netGo(s);else roomSetup(c)}}
+
+// ── 🏠 게임 고르는 화면(사이트 첫 주소)으로 돌아가기. v0.4와 단판 팀전이 같은 파일을 씀 ──
+const HOME_SITE=/(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname),HOME_MATCH=typeof showMenu==='function';
+function goHome2(){
+ const out=()=>{if(HOME_MATCH&&!HOME_SITE)return showMenu();let w=0;try{if(HOME_MATCH&&NET.on){netStop(true);w=500}else saveGame()}catch(e){}setTimeout(()=>location.href='../',w)}; // 방에서는 '나감' 신호가 서버에 닿을 틈을 줌
+ if(!(HOME_MATCH&&NET.on))return out();
+ overlay('<h2>방에서 나갈까요?</h2><p>나가 있는 동안에는 AI가 내 부대를 대신 움직여요. 첫 화면의 <b>하던 방으로 돌아가기</b>로 다시 들어올 수 있어요.</p><div class="row"><button class="pri" id="hm0">계속 싸우기</button><button id="hm1">나가기</button></div>');
+ $('#hm0').onclick=()=>$('#ov').hidden=true;$('#hm1').onclick=out}
+if(HOME_SITE||HOME_MATCH){
+ // 좁은 화면에서는 위쪽 버튼 줄이 넘치지 않고 다음 줄로 내려가게
+ document.head.insertAdjacentHTML('beforeend','<style>@media(max-width:640px){#top .ctl{flex-wrap:wrap;max-width:100%;justify-content:flex-end}#top .res{flex-shrink:1;flex-wrap:wrap}}</style>');
+ const _r=render;render=function(){const r=_r.apply(this,arguments);const h=$('#hlp');if(h&&!$('#homeb')){h.insertAdjacentHTML('afterend','<button class="tiny" id="homeb" title="게임 고르는 화면으로" aria-label="게임 고르는 화면으로">🏠</button>');$('#homeb').onclick=goHome2}return r};
+ // v0.4 시작 창 맨 위에도 돌아가는 줄
+ if(!HOME_MATCH){const put=()=>{if($('#start')&&!$('#homel'))$('#ovc').insertAdjacentHTML('afterbegin','<div id="homel" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><a href="../" style="color:#ffd25e;font-weight:700;padding:8px 0">🏠 다른 게임 고르기</a><span class="mut" style="font-size:13px">시험판이에요. 다른 영주는 모두 컴퓨터가 움직여요.</span></div>')};
+  const _o=overlay;overlay=function(){const r=_o.apply(this,arguments);put();return r};put()}}
 </script></body></html>
