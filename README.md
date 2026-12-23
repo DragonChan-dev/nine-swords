@@ -2,5 +2,8 @@
 
 아홉 가문이 한 지도에서 실시간으로 땅을 다투는 웹 영지 전략 게임.
 
-- `index.html`: 게임 화면 (GitHub Pages로 배포)
+- `index.html`: 첫 화면, 게임 고르기 (GitHub Pages로 배포)
+- `match/`: 단판 팀전 (단일 게임, 방 만들기)
+- `v04/`: 메인 시나리오 시험판
+- `online/`: 예전 온라인판
 - `server/`: Supabase 데이터베이스 표와 판정 함수

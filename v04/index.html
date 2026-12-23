@@ -2112,4 +2112,19 @@ const visDark=c=>mix(c,'#1a1e27',.62);
  }catch(e){}return s}}
 function setVis(v){G.vis=v;try{localStorage.setItem('9swords-vis',v)}catch(e){}document.body.dataset.vis=v;render()}
 try{G.vis=localStorage.getItem('9swords-vis')||'A'}catch(e){G.vis='A'}document.body.dataset.vis=G.vis;
+
+// ── 🏠 게임 고르는 화면(사이트 첫 주소)으로 돌아가기. v0.4와 단판 팀전이 같은 파일을 씀 ──
+const HOME_SITE=/(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname),HOME_MATCH=typeof showMenu==='function';
+function goHome2(){
+ const out=()=>{if(HOME_MATCH&&!HOME_SITE)return showMenu();let w=0;try{if(HOME_MATCH&&NET.on){netStop(true);w=500}else saveGame()}catch(e){}setTimeout(()=>location.href='../',w)}; // 방에서는 '나감' 신호가 서버에 닿을 틈을 줌
+ if(!(HOME_MATCH&&NET.on))return out();
+ overlay('<h2>방에서 나갈까요?</h2><p>나가 있는 동안에는 AI가 내 부대를 대신 움직여요. 첫 화면의 <b>하던 방으로 돌아가기</b>로 다시 들어올 수 있어요.</p><div class="row"><button class="pri" id="hm0">계속 싸우기</button><button id="hm1">나가기</button></div>');
+ $('#hm0').onclick=()=>$('#ov').hidden=true;$('#hm1').onclick=out}
+if(HOME_SITE||HOME_MATCH){
+ // 좁은 화면에서는 위쪽 버튼 줄이 넘치지 않고 다음 줄로 내려가게
+ document.head.insertAdjacentHTML('beforeend','<style>@media(max-width:640px){#top .ctl{flex-wrap:wrap;max-width:100%;justify-content:flex-end}#top .res{flex-shrink:1;flex-wrap:wrap}}</style>');
+ const _r=render;render=function(){const r=_r.apply(this,arguments);const h=$('#hlp');if(h&&!$('#homeb')){h.insertAdjacentHTML('afterend','<button class="tiny" id="homeb" title="게임 고르는 화면으로" aria-label="게임 고르는 화면으로">🏠</button>');$('#homeb').onclick=goHome2}return r};
+ // v0.4 시작 창 맨 위에도 돌아가는 줄
+ if(!HOME_MATCH){const put=()=>{if($('#start')&&!$('#homel'))$('#ovc').insertAdjacentHTML('afterbegin','<div id="homel" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><a href="../" style="color:#ffd25e;font-weight:700;padding:8px 0">🏠 다른 게임 고르기</a><span class="mut" style="font-size:13px">시험판이에요. 다른 영주는 모두 컴퓨터가 움직여요.</span></div>')};
+  const _o=overlay;overlay=function(){const r=_o.apply(this,arguments);put();return r};put()}}
 </script></body></html>
