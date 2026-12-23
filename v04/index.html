@@ -1158,7 +1158,7 @@ function setup(){let sel=-1,cls='knight',face=FACES[0],world='novice';
  <h3 style="margin-top:6px">나만의 캐릭터</h3><p class="mut">얼굴</p><div class="row" id="faces">${FACES.map(f=>`<button data-f="${f}" class="face ${f===face?'sel':''}">${f}</button>`).join('')}</div>
  <p class="mut">직업</p><div class="row">${Object.entries(CLS).map(([k,[n,d,ic]])=>`<button data-c="${k}" class="cls ${k===cls?'sel':''}">${ic} ${n}<small>${d}</small></button>`).join('')}</div>
  <p></p><label>이름 <input type="text" id="nm" maxlength="8" value="${G.nm||''}" placeholder="예: 민수"></label>
- <h3 style="margin-top:6px">세계</h3><div class="row">${[['novice','🌱 수련 세계','검·마신 없음, 성 레벨 10까지. 처음이면 여기서 키우고 Lv 5부터 메인으로'],['main','⚔️ 메인 세계','검 9자루는 여기서만 나와요. 한 번 들어가면 수련 세계로 못 돌아가요']].map(([k,n,d])=>`<button data-w="${k}" class="cls ${k===world?'sel':''}">${n}<small>${d}</small></button>`).join('')}</div>
+ <h3 style="margin-top:6px">세계</h3><div class="row">${[['novice','🌱 수련 세계','검 없음, 성 레벨 10까지. 처음이면 여기서 키우고 Lv 5부터 메인으로'],['main','⚔️ 메인 세계','검 9자루는 여기서만 나와요. 한 번 들어가면 수련 세계로 못 돌아가요']].map(([k,n,d])=>`<button data-w="${k}" class="cls ${k===world?'sel':''}">${n}<small>${d}</small></button>`).join('')}</div>
  <div class="row"><button class="pri" id="start" ${sel<0?'disabled':''}>시작하기</button></div>`);
  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;sel=+b.dataset.h;draw()});
  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{G.nm=$('#nm').value;face=b.dataset.f;draw()});
