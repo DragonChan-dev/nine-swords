@@ -970,7 +970,7 @@ function renderSel(){
 function bindSel(){const u=$('#unsel');if(u)u.onclick=()=>{G.selA=null;render()}}
 const outN=(l,k)=>{const g=l.g[k],o=G.outAmt||'all';return o==='all'?g:o==='half'?Math.ceil(g/2):Math.min(g,+o)};
 function renderArmy(){const me=L[G.me],el=$('#army');const ar=armiesOf(me);const mx=maxArmies(me);
- const st=a=>{if(a.op){const op=G.ops.find(o=>o.id===a.op);if(op)return op.go>G.tick?`🚩 작전 자리로 (${op.go-G.tick}턴 뒤 돌격)`:'🚩 작전 돌격 중'}if(!a.ord)return a.tile===me.castle?'성에서 대기':'대기';if(a.ord.to===me.castle)return'성으로 귀환 중';return a.ord.k==='atk'?'⚔️ 공격하러 가는 중':'이동 중'};
+ const st=a=>{if(a.op){const op=G.ops.find(o=>o.id===a.op);if(op)return op.go>G.tick?`🚩 작전 자리로 (${op.go-G.tick}턴 뒤 돌격)`:'🚩 작전 돌격 중'}if(!a.ord)return a.tile===me.castle?'성에서 대기':'대기';if(a.ord.to===me.castle)return'성으로 귀환 중';return a.ord.k==='atk'?'⚔️ 공격하러 가는 중':a.ord.then?'🏹 이동한 뒤 쏠 거예요':'이동 중'};
  el.innerHTML=`<h3>♟️ 내 부대 ${ar.length}/${mx} <span class="chip" style="font-size:12px" title="밖에 나가 있는 병사 / 한도 (🏗️ 지휘소로 늘려요)">🚶 ${fieldN(me)}/${fieldCap(me)}명</span></h3><p class="mut" style="font-size:12.5px;margin:2px 0 0">말을 누르면 <b style="color:#9cc9ff">파랑</b>=갈 곳, <b style="color:#ff7a6a">빨강</b>=칠 곳</p><div class="row" style="margin-top:6px"><button class="tiny" id="nxa" title="단축키 N">⏭ 다음 대기 부대 (${idleArmies().length}) <kbd>N</kbd></button></div>
  <div class="bl">${ar.map(a=>`<div class="b ${G.selA===a.id?'on':''}"><div class="bn"><b>${UT[a.type].ic} ${UT[a.type].n} ${a.n}명${a.hero?' 👑':''}</b><small>${st(a)}</small></div><div class="bb"><button data-sa="${a.id}">고르기</button>${(a.tile===me.castle||T[a.tile].nb.includes(me.castle))&&me.g[a.type]>0?`<button data-rf="${a.id}" title="성의 같은 병종 수비병을 이 부대에 합쳐요">보충 +${me.g[a.type]}</button>`:''}${a.n>=2?`<button data-sp="${a.id}" title="이 부대를 반으로 나눠요">✂️ 나누기</button>`:''}${a.out===G.tick&&a.tile===a.out0?`<button data-uo="${a.id}" title="이번 턴에 나온 부대는 바로 성으로 되돌려요">↩️ 출진 취소</button>`:`<button data-home="${a.id}" title="성으로 돌아가 수비병이 돼요">귀환</button>`}</div></div>`).join('')||'<p class="mut">아직 나간 부대가 없어요.</p>'}</div>
  <h3 style="font-size:16px;margin-top:10px">출진</h3><div class="row" style="align-items:center;margin-top:4px"><span class="mut" style="font-size:13px">보낼 인원</span>${[['all','전부'],['half','절반'],['10','10명'],['20','20명'],['40','40명']].map(([v,t])=>`<button class="tiny ${(G.outAmt||'all')===v?'pri':''}" data-oa="${v}">${t}</button>`).join('')}</div><div class="row">${units(me).concat(UK.filter(k=>!units(me).includes(k)&&me.g[k]>0)).map(k=>`<button data-out="${k}" ${outN(me,k)<5||ar.length>=mx?'disabled':''} title="${ust(k)} — ${UT[k].tip}">${UT[k].ic} ${UT[k].n} ${outN(me,k)}${outN(me,k)<me.g[k]?`/${me.g[k]}`:''}</button>`).join('')}</div>
@@ -1632,7 +1632,7 @@ function popRefresh(){const X=G.pop;const p=$('#pop');if(X==null||!p||!G.started
  POPB.forEach(([id])=>{const b=sel.querySelector('#'+id);if(b&&!b.disabled)acts+=`<button class="pb ${id==='go'||id==='stA'?'pri':''}" data-pc="${id}">${b.textContent.replace(/ · .*$/,'')}</button>`});
  if(!sa&&!acts&&hostile(me,X))acts+='<div class="pm">먼저 내 말을 누르면 여기를 칠 수 있어요</div>';
  if(sa&&X===sa.tile&&sa.out===G.tick&&sa.tile===sa.out0)acts+=`<button class="pb pri" data-pa="uo">↩️ 출진 취소 <small>이번 턴만</small></button>`;
- if(sa&&X===sa.tile)acts+=`<button class="pb" data-pa="home">🏰 성으로 들어가기 <small>${(()=>{const pt=pathTo(sa,L[G.me].castle);return pt?Math.max(1,Math.ceil((pt.length-2)/mvE(sa.type)))+'턴':''})()}</small></button><div class="pm">${UT[sa.type].ic} ${UT[sa.type].n} 고름 · 🦶${mvTxt(sa.type)}<br>파란 칸=이동, 빨간 칸=공격<br>🖱️ 내 부대 고르고 왼쪽 클릭 = 바로 이동·공격 · 우클릭 = 선택 취소</div>`;
+ if(sa&&X===sa.tile)acts+=`<button class="pb" data-pa="home">🏰 성으로 들어가기 <small>${(()=>{const pt=pathTo(sa,L[G.me].castle);return pt?Math.max(1,Math.ceil((pt.length-2)/mvE(sa.type)))+'턴':''})()}</small></button><div class="pm">${UT[sa.type].ic} ${UT[sa.type].n} 고름 · 🦶${mvTxt(sa.type)}<br>파란 칸=이동, 빨간 칸=공격<br>🖱️ 내 부대 고르고 왼쪽 클릭 = 바로 이동·공격 · 우클릭 = 선택 취소${rng(sa.type)?'<br>🏹 갈 칸을 누르고 이어서 빨간 적을 누르면 이동한 뒤 바로 쏴요':''}</div>`;
  const as=armiesAt(X),us=as.filter(a=>L[a.lord].h===me.h),them=as.filter(a=>L[a.lord].h!==me.h);const row=a=>{const l=L[a.lord];return`<div class="wr ${a.lord===me.id?'me':''}"><img src="${IMG[H[l.h].k]}" alt=""><span class="wi">${UT[a.type].ic}</span><span>${UT[a.type].n}${a.hero?' 👑':''}<br><small class="mut">${a.lord===me.id?'내 부대':l.name+' · '+H[l.h].n}${a.stance==='def'?' · 🛡️버팀':''}</small></span><b>${a.n}명</b></div>`};
  let who='';if(us.length)who+=`<div class="wg us">🟢 우리 가문 ${us.length}부대</div>`+us.map(row).join('');if(them.length)who+=`<div class="wg them">🔴 적 ${them.length}부대</div>`+them.map(row).join('');if(t.mon&&!t.ash)who+=`<div class="wg them">🔴 몬스터</div><div class="wr"><span class="wi">${monEmo(t.mon)}</span><span>${monName(t.mon)} ${t.mon.lv}단계</span><b>체력 ${t.mon.hp}</b></div>`+(()=>{const d=monDiff(t.mon);return d?`<div class="wr" style="color:${d.c};font-weight:700">난이도 ${d.n} <span class="mut" style="font-weight:400">· ${d.t}</span></div>`:''})();if(t.kind==='castle'&&t.lord>=0){const o=L[t.lord];who+=`<div class="wg ${o.h===me.h?'us':'them'}">${o.h===me.h?'🟢':'🔴'} 성</div><div class="wr"><img src="${IMG[H[o.h].k]}" alt=""><span>${o.id===me.id?'내 성':o.name+'의 성'} Lv ${o.lv}</span><b>수비 ${gsum(o)}</b></div>`}
  p.innerHTML=`<div class="ph"><b>${title}</b></div>${who?`<div class="who">${who}</div>`:''}${odds?`<div class="pm">${sel.querySelector('.chance').parentNode.innerHTML}</div>`:''}<div class="pa">${acts}</div><div class="cbar"><button class="tiny px">닫기</button></div>`;
@@ -1733,10 +1733,10 @@ function fxFlush(){if(!FXQ.length)return;const box=$('#mapbox');if(!box){FXQ.len
  const set=new Set(r.atk);r.atk2.slice().forEach(X=>{const hz=hostile(l,X);if(hz&&T.some(m=>r.d[m.id]<=mv&&(passFor(m.id,a)||m.id===a.tile)&&hdi(m.id,X)<=rg))set.add(X)});
  r.atk=[...set];r.atk2=r.atk2.filter(X=>!set.has(X));return r}}
 // 예상 결과(내 손실 / 적 손실)
-function predict(sa,X){const me=L[sa.lord],hz=hostile(me,X);if(!hz)return null;const rg=rng(sa.type);
+function predict(sa,X,mvd){const me=L[sa.lord],hz=hostile(me,X);if(!hz)return null;const rg=rng(sa.type);
  if(hz.k==='mon'||hz.brawl&&hz.k!=='army'){const m=T[X].mon;if(!m)return{txt:'난전에 뛰어듦',col:'#ffcf6a'};const f=monFight(sa,m),d=monDiff(m);
   return{txt:`${d?d.n:''} · 약 ${f.turns}턴`,sub:`내 -${f.lost} / ${monEmo(m)} 체력 -${Math.round(atkVal(sa,'mon')*.3)}/턴`,col:d?d.c:'#ffcf6a'}}
- const e=estimate(sa,X);const far=rg&&hdi(sa.tile,X)>rg;
+ const e=estimate(sa,X);const far=rg&&(mvd||hdi(sa.tile,X)>rg);
  if(rg&&hz.k==='army'){const b=hz.b,p=(far&&sa.type!=='M'?.7:1)*sa.n*UT[sa.type].a*atkM(me)*(1+support(me.h,X,sa).v*.5);
   const k=Math.min(b.n,Math.max(1,Math.round(p*umul(sa,b.type)*ctr(sa.type,b.type)*.12/UT[b.type].d/defM(L[b.lord])/cursed(b)/guarded(b)*hpF(b.type))));
   return{txt:`${UT[sa.type].ic} 사격${far?(sa.type==='M'?' (이동 후)':' (이동 후 70%)'):''}`,sub:`내 -0 / 적 -${k}`,col:'#7fc97a'}}
@@ -1748,13 +1748,13 @@ function predict(sa,X){const me=L[sa.lord],hz=hostile(me,X);if(!hz)return null;c
  return{txt:`⚔️ ${tag} ${Math.round(A)}:${D}`,sub:hz.k==='castle'?(A>D?'성 함락!':'막힐 듯'):(A>D?'타워 파괴':'막힐 듯'),col}}
 hoverSvg=function(X){const me=L[G.me];const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;if(!sa||X==null||!T[X]||X===sa.tile)return'';const t=T[X];
  const no=`<text class="lbl" x="${t.x}" y="${t.y-SZ+2}" style="font-size:10px;fill:#ff9a9a">갈 수 없음</text>`;
- const hz=hostile(me,X),rg=rng(sa.type),mv=UT[sa.type].mv;let p;
- if(hz&&rg){if(hdi(sa.tile,X)<=rg)p=[sa.tile,X];else{const r=reachOf(sa,mv);let best=null;T.forEach(m=>{if(r[m.id]<=mv&&(passFor(m.id,sa)||m.id===sa.tile)&&hdi(m.id,X)<=rg&&(!best||r[m.id]<r[best]))best=m.id});
+ const hz=hostile(me,X),rg=rng(sa.type),mv=UT[sa.type].mv;let p,aim=false;
+ if(hz&&rg){const M=aimOf(sa);if(M!=null&&hdi(M,X)<=rg){p=(pathTo(sa,M)||[sa.tile]).concat(X);aim=true}else if(hdi(sa.tile,X)<=rg)p=[sa.tile,X];else{const r=reachOf(sa,mv);let best=null;T.forEach(m=>{if(r[m.id]<=mv&&(passFor(m.id,sa)||m.id===sa.tile)&&hdi(m.id,X)<=rg&&(!best||r[m.id]<r[best]))best=m.id});
   if(best!=null){const pp=best===sa.tile?[sa.tile]:pathTo(sa,best);p=pp?pp.concat(best===sa.tile?[]:[]):null;if(p&&p[p.length-1]!==best)p.push(best);if(p)p.push(X)}else p=pathTo(sa,X)}}
  else p=pathTo(sa,X);
  if(!p)return no;if(!hz&&!passFor(X,sa)&&!(t.kind==='castle'&&t.lord===me.id))return no;
  const walk=hz?(rg?p.length-2:p.length-2):p.length-1;const st=Math.max(0,walk);const turns=Math.max(1,Math.ceil(Math.max(1,st)/mvE(sa.type)));
- const pr=hz?predict(sa,X):null,col=pr?pr.col:'#9cc9ff';
+ const pr=hz?predict(sa,X,aim):null,col=pr?pr.col:'#9cc9ff';
  const l1=pr?pr.txt:(st<=mv?`🦶 이동 ${st}/${mv} · 남은 ${mv-st}`:`🦶 ${turns}턴 걸림`),l2=pr?(pr.sub||'')+(turns>1&&!(rg&&st<=mv)?` · 도착 ${turns}턴`:''):'';
  const pts=p.map(n=>`${T[n].x},${T[n].y}`).join(' ');const w=Math.max(l1.length,l2.length)*6.6+16,hh=l2?32:18;
  return`<polyline points="${pts}" fill="none" stroke="#000a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.6" stroke-dasharray="6 4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ar)"><animate attributeName="stroke-dashoffset" values="20;0" dur=".8s" repeatCount="indefinite"/></polyline>`+
@@ -1951,6 +1951,45 @@ function sendSup(a){const me=L[a.lord];const n=Math.min(me.g[a.type],fieldLeft(m
  const ss=supsOf(me);if(ss.length){const bl=el.querySelector('.bl');const h=`<div class="supl" style="margin:6px 0"><div class="mut" style="font-size:12px;margin-bottom:3px">🚚 보급부대 (공격 못 함, 닿으면 합쳐짐)</div>${ss.map(a=>{const b=G.A.find(x=>x.id===a.supTo&&!x.dead);const p=b&&typeof pathTo==='function'?pathTo(a,b.tile):null;
   return`<div class="b ${G.selA===a.id?'on':''}"><div class="bn"><b>🚚 ${UT[a.type].ic} ${UT[a.type].n} ${a.n}명</b><small>${b?`→ ${UT[b.type].n} ${b.n}명 부대${p?` · 약 ${Math.max(1,Math.ceil((p.length-2)/mvE(a.type)))}턴`:''}`:'따라갈 부대가 없어 성으로 돌아가요'}</small></div><div class="bb"><button data-sa="${a.id}">고르기</button></div></div>`}).join('')}</div>`;
   if(bl)bl.insertAdjacentHTML('afterend',h);el.querySelectorAll('.supl [data-sa]').forEach(b=>b.onclick=()=>{G.selA=+b.dataset.sa;const a=G.A.find(x=>x.id===G.selA);if(a)G.sel=a.tile;render()})}}catch(e){console.error(e)}return r}}
+
+// ── 이동한 뒤 이어서 쏘기 (Chan 12-23) ── 원거리 부대 고르기 → 갈 칸 클릭 → 쏠 적 클릭
+// 명령은 {k:'move',to:M,then:{to:X,army}} 하나로 저장. 위력은 원래 규칙 그대로(움직이면 70%, 기마궁수 100%)
+// 이번 턴에 도착하는 이동 명령이 있으면 그 칸 번호, 아니면 null
+function aimOf(a){const o=a&&a.ord;if(!o||o.k!=='move'||a.sup||!rng(a.type)||!T[o.to]||o.to===a.tile||T[o.to].kind==='castle'||hostile(L[a.lord],o.to))return null;
+ return reachOf(a,UT[a.type].mv)[o.to]<=UT[a.type].mv?o.to:null}
+function aimTgts(a,M){const l=L[a.lord],rg=rng(a.type);return T.filter(t=>{if(t.id===M||t.kind==='capital'||hdi(M,t.id)>rg)return false;const hz=hostile(l,t.id);return hz&&hz.k!=='demon'}).map(t=>t.id)}
+{const _c=cmdTo;cmdTo=function(X){const me=L[G.me],sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null,M=aimOf(sa);
+ if(M!=null){
+  if(X===M){if(sa.ord.then){delete sa.ord.then;toast('🦶 쏘지 않고 이동만 해요');render()}return}
+  if(aimTgts(sa,M).includes(X)){const hz=hostile(me,X);sa.op=null;sa.stance='atk';sa.ord.then={to:X,army:hz.k==='army'?hz.b.id:null};const pr=predict(sa,X,true);
+   toast(`🏹 이동한 뒤 쏴요! ${tgtName(X,me)}${pr&&pr.sub?' · '+pr.sub:''}`);G.sel=X;popHide();render();return}}
+ const r=_c.apply(this,arguments),N=aimOf(sa);
+ if(N===X&&N!=null&&aimTgts(sa,N).length)toast('🦶 이동 명령! 이어서 빨간 적을 누르면 도착해서 바로 쏴요');
+ return r}}
+// 턴 처리: 도착하면(또는 길이 막혀 멈추면) 정해 둔 적을 쏨. 그 적이 벗어났으면 닿는 다른 적 부대를 쏨
+{const _s=step;step=function(a){const o=a&&a.ord,th=o&&o.k==='move'&&o.then;if(!th||a.dead||a.acted===G.tick||!rng(a.type))return _s.apply(this,arguments);
+ const from=a.tile,w=a.wait||0,r=_s.apply(this,arguments);if(a.dead||a.acted===G.tick||T[a.tile].brawl)return r;
+ const moved=a.tile!==from;if(!moved&&(a.wait||0)<=w)return r;
+ const l=L[a.lord],rg=rng(a.type),mf=moved&&a.type!=='M'?.7:1,b=th.army?G.A.find(x=>x.id===th.army&&!x.dead):null;let X=th.army?(b?b.tile:-1):th.to,hz=T[X]?hostile(l,X):null;
+ if(!hz||hz.k==='demon'||hdi(a.tile,X)>rg){hz=null;let g=null;for(const q of G.A)if(!q.dead&&L[q.lord].h!==l.h&&hdi(a.tile,q.tile)<=rg&&(!g||q.n<g.n))g=q;if(g){X=g.tile;hz=hostile(l,X)}}
+ if(hz&&hz.k!=='demon'){a.ord={k:'atk',to:X,army:hz.k==='army'?hz.b.id:null};shoot(a,X,hz,mf)}
+ else if(a.tile===o.to&&l.human)log(`🏹 ${UT[a.type].n}이 도착했지만 쏘려던 적이 사거리를 벗어났어요.`,1);
+ return r}}
+// 지도 표시: 갈 칸에서 닿는 적만 빨강, 사거리는 옅게, 이동 뒤 쏘는 선
+{const _o=rangeOf;let on=false;rangeOf=function(a){const r=_o.apply(this,arguments),M=on?aimOf(a):null;if(M!=null)r.atk=aimTgts(a,M);return r};
+ const _r=rangeSvg;rangeSvg=function(){const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead&&x.lord===G.me):null,M=aimOf(sa);let s='';
+  if(M!=null){const rg=rng(sa.type);T.forEach(t=>{if(t.id!==M&&t.kind!=='capital'&&hdi(M,t.id)<=rg)s+=hpoly(t.id,'none','#ff8a7a99',{w:1.2,in:4.5,dash:'3 3'})})}
+  on=true;try{s+=_r.apply(this,arguments)}finally{on=false}
+  if(M!=null)s+=hpoly(M,'#2f86ff55','#ffffff',{w:3,in:3});
+  G.A.forEach(a=>{const o=a.ord;if(a.dead||a.lord!==G.me||!o||o.k!=='move'||!o.then)return;const b=o.then.army?G.A.find(x=>x.id===o.then.army&&!x.dead):null,m=T[o.to],x=T[b?b.tile:o.then.to];if(!m||!x)return;
+   s+=`<g pointer-events="none"><line x1="${m.x}" y1="${m.y}" x2="${x.x}" y2="${x.y}" stroke="#000a" stroke-width="5"/><line x1="${m.x}" y1="${m.y}" x2="${x.x}" y2="${x.y}" stroke="#ff4d4d" stroke-width="2.6" marker-end="url(#ar)"/><circle class="tgtp" cx="${x.x}" cy="${x.y}" r="${SZ*.8}" fill="none" stroke="#ff4d4d" stroke-width="3"/></g>`});
+  return s}}
+// 파란 칸으로 표시한 곳은 실제로 도착하게: 사람이 내린 이동은 적 옆을 스치지 않는 길이 있으면 그 길로 감
+{let W=null;const _b=bfsTo;bfsTo=function(X,a){const d=_b.apply(this,arguments);if(W&&W.a===a&&W.p[W.p.length-1]===X){const i=W.p.indexOf(a.tile);if(i>=0&&i<W.p.length-1&&(W.p[i+1]===X||passFor(W.p[i+1],a))){const e=new Array(T.length).fill(1e9);W.p.forEach((n,k)=>e[n]=W.p.length-1-k);return e}}return d};
+ const safe=a=>{const X=a.ord.to,mv=UT[a.type].mv,d=reachOf(a,mv);if(!(d[X]<=mv))return null;const h=L[a.lord].h,zoc=n=>T[n].nb.some(m=>{const b=OCC[m];return b&&!b.dead&&b.type!=='V'&&L[b.lord].h!==h});
+  const p=[X];let c=X;while(c!==a.tile){const n=T[c].nb.find(m=>d[m]===d[c]-1&&(m===a.tile||!zoc(m)));if(n==null)return null;p.unshift(n);c=n}return p};
+ const _s=step;step=function(a){const l=a&&L[a.lord],o=a&&a.ord;if(!o||o.k!=='move'||o.army||a.dead||a.acted===G.tick||!T[o.to]||o.to===a.tile||T[o.to].kind==='castle'||!(l.pl!==undefined?l.pl:l.human))return _s.apply(this,arguments);
+  const p=safe(a);if(!p)return _s.apply(this,arguments);W={a,p};try{return _s.apply(this,arguments)}finally{W=null}}}
 
 // ── 턴이 넘어갈 때 말이 직접 싸우는 모습 ── 규칙은 건드리지 않고, 누가 누구를 쳤는지만 적어 두었다가 보여 줌
 let warPlay;
@@ -2227,7 +2266,7 @@ function showEnd(){clearSave();const me=L[G.me],win=G.win===me.h,M=G.match;const
 
 // ── 사용설명 ──
 const HELP=()=>`<h2>사용설명</h2><p>상대 편의 <b>성과 부대를 모두</b> 박살내면 이겨요. 모두가 동시에 명령을 내리고, 턴이 끝나면 한꺼번에 처리돼요.</p>
-<h3>움직이기</h3><ul><li>내 부대(금색 테두리)를 누르고 칸을 누르면 바로 이동하거나 공격해요. 파란 칸은 이번 턴에 갈 곳, 빨간 칸은 칠 곳이에요.</li><li>우클릭이나 <kbd>Esc</kbd>는 선택 취소, <kbd>N</kbd>은 다음 부대, <kbd>R</kbd>은 적 범위, <kbd>Space</kbd>는 턴 넘기기.</li><li>같은 편이 옆에 붙거나 같은 턴에 같이 치면 훨씬 세져요. 혼자 들이받으면 잘 져요.</li></ul>
+<h3>움직이기</h3><ul><li>내 부대(금색 테두리)를 누르고 칸을 누르면 바로 이동하거나 공격해요. 파란 칸은 이번 턴에 갈 곳, 빨간 칸은 칠 곳이에요.</li><li>🏹 궁병처럼 멀리서 쏘는 부대는 갈 칸을 누르고, 이어서 빨간 적을 누르면 같은 턴에 가서 쏴요. 움직인 턴은 위력 70%(기마궁수는 100%).</li><li>우클릭이나 <kbd>Esc</kbd>는 선택 취소, <kbd>N</kbd>은 다음 부대, <kbd>R</kbd>은 적 범위, <kbd>Space</kbd>는 턴 넘기기.</li><li>같은 편이 옆에 붙거나 같은 턴에 같이 치면 훨씬 세져요. 혼자 들이받으면 잘 져요.</li></ul>
 <h3>부대와 병사</h3><ul><li>부대는 3개로 시작해 최대 5개. 성 레벨 3마다 하나, 지휘소 한 단계마다 하나 늘어요.</li><li>부대는 내 성에서 출발해요. 성 안에 있는 동안은 성을 함께 지켜요.</li><li>성은 매 턴 병사를 뽑아요. 부대 탭에서 출진하거나 보충하고, 부대를 나누거나 보급부대를 보낼 수 있어요.</li><li>백성은 공격은 못 하지만 땅과 광산을 차지해요. 들판에서 ${FORT_T}턴 버티면 거점을 세워요.</li></ul>
 <h3>성이 무너지면</h3><ul><li>성벽이 0이 되면 성, 땅, 건물을 잃어요. 같은 편 성이 남아 있으면 ${REVIVE}턴 뒤 그 옆에서 한 번 다시 일어서요(${FINAL}턴 전에 무너졌을 때만).</li><li>같은 편 성이 모두 무너지면 남은 부대는 매 턴 20%씩 줄어요.</li></ul>
 <h3>검과 결전</h3><ul><li>전장 가운데 금색 칸의 검은 수호 몬스터가 지켜요. 한 자루마다 우리 편 모두 공격 +8%. 검을 가진 성을 무너뜨리면 빼앗아요.</li><li>${DAY}턴마다 마지막 ${WAR}턴은 검의 시간이에요. 성 방어가 40% 줄고 전쟁 경험치가 2배예요.</li><li>${FINAL}턴부터 결전: 성 방어와 병사 생산이 점점 줄고 성벽 피해가 커져요. ${CRUMBLE}턴부터는 성벽이 저절로 무너져요.</li></ul>
