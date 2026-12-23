@@ -1349,7 +1349,7 @@ function shardStep(o,dt,cn){o.x+=o.vx*dt;o.z+=o.vz*dt;o.y+=o.vy*dt;o.vy-=190*dt;
 // 그림은 kn_art.js(ART: 그림 자리, ARTI: 한 장 그림). 화면 x = 지도 x, 화면 y = 지도 y - 높이. 부서지는 갑옷 조각만 3D(kn_shard.js)
 const PI=Math.PI,SC=.285,EL=Math.atan2(F3,K3),SY=Math.hypot(K3,F3),FOOT=8;
 const PX=.135; // 그림 1점이 지도에서 차지하는 크기
-const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+// 폰의 절전 모드나 '애니메이션 줄이기'가 켜져 있어도 말은 움직인다(Chan 12-24: 폰에서 순간이동처럼 보였음)
 // 병종 → 쓸 그림. 그림에 없는 병종은 비슷한 그림을 빌려 쓴다(임시). s 크기, bow 말 위의 활, glow 빛
 const PIC={I:{p:'I'},s:{p:'s'},c:{p:'c'},a:{p:'a'},k:{p:'k'},
  K:{p:'c',s:1.13},M:{p:'c',bow:1},L:{p:'a',s:1.08},E:{p:'s'},R:{p:'s',s:.95},B:{p:'k',s:.9},P:{p:'I',s:1.06,glow:'#ffd98a'},
@@ -1414,7 +1414,7 @@ let AN=null,PT=[],last=0,slow=.016,cut=0;
 const TM={go:.55,hit:.98,back:1.12,end:1.6};
 const now=()=>performance.now()/1000;
 function play(prev,ev,list){ // prev: 직전 말 목록, ev: [{a 부대id, t 'melee'|'shoot', x,y 목표}]
- if(calm)return;const P=new Map(prev.map(p=>[p.id,p])),C=new Map(list.map(p=>[p.id,p])),A=AN={t0:now(),m:new Map(),ghost:[],boom:[],ev,pos:new Map(prev.map(p=>[p.id,[p.x,p.y]]))};
+const P=new Map(prev.map(p=>[p.id,p])),C=new Map(list.map(p=>[p.id,p])),A=AN={q:0,m:new Map(),ghost:[],boom:[],ev,pos:new Map(prev.map(p=>[p.id,[p.x,p.y]]))};
  for(const e of ev){const p=P.get(e.a)||C.get(e.a);if(!p)continue;const o=A.m.get(e.a)||{};if(o.hit&&o.t==='melee')continue;o.t=e.t;o.hit=[e.x,e.y];
   if(e.t==='melee'){const d=Math.hypot(e.x-p.x,e.y-p.y);if(d>30){const k=Math.min(1,27/d);o.s=[e.x+(p.x-e.x)*k,e.y+(p.y-e.y)*k];}}A.m.set(e.a,o);}
  for(const c of list){const p=P.get(c.id),o=A.m.get(c.id);if(p&&(p.x!==c.x||p.y!==c.y||o)){const q=o||{};q.a=[p.x,p.y];A.m.set(c.id,q);}else if(o)o.a=[c.x,c.y];}
@@ -1438,7 +1438,7 @@ function draw(list,sl,st,W,Hh,z){const r=P3.r,cv=r.domElement,pr=r.getPixelRatio
  const left=sl/z,top=st/z,w=W/z,h=Hh/z,C=P3.cam;C.left=left;C.right=left+w;C.top=-top/SY;C.bottom=-(top+h)/SY;C.updateProjectionMatrix();UNI.vV.value.set(left,top,w,h);
  const t=now(),dt=Math.min(.05,last?t-last:.016);
  // 느린 기기: 움직이는 동안 재 보고 해상도를 낮춤
- if(last&&t-last<.5){slow=slow*.9+(t-last)*.1;if(slow>.034&&t-cut>1.5&&r.getPixelRatio()>1){cut=t;slow=.02;r.setPixelRatio(Math.max(1,r.getPixelRatio()*.7));}}last=busy()?t:0;let A=AN;const q=A?t-A.t0:9;if(A&&q>TM.end){AN=A=null;}
+ if(last&&t-last<.5){slow=slow*.9+(t-last)*.1;if(slow>.034&&t-cut>1.5&&r.getPixelRatio()>1){cut=t;slow=.02;r.setPixelRatio(Math.max(1,r.getPixelRatio()*.7));}}last=busy()?t:0;let A=AN;if(A)A.q+=Math.min(.09,A.n?t-A.n:.001);if(A)A.n=t;const q=A?A.q:9;if(A&&q>TM.end){AN=A=null;}
  const all=A&&q<TM.hit?[...list,...A.ghost]:list,vis=[];
  for(const p of all){let x=p.x,y=p.y;const m=A&&A.m.get(p.id);if(m&&m.a){const S=m.s||(m.hit&&m.t==='shoot'?[p.x,p.y]:null);if(S&&m.t==='melee'){if(q<TM.back){const e=ease(q/TM.go);x=m.a[0]+(S[0]-m.a[0])*e;y=m.a[1]+(S[1]-m.a[1])*e;}else{const e=ease((q-TM.back)/(TM.end-TM.back));x=S[0]+(p.x-S[0])*e;y=S[1]+(p.y-S[1])*e;}}else{const e=ease(q/TM.go);x=m.a[0]+(p.x-m.a[0])*e;y=m.a[1]+(p.y-m.a[1])*e;}}
   if(x<left-30||x>left+w+30||y<top-20||y>top+h+60)continue;vis.push([p,x,y,m]);}
