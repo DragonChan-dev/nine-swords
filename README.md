@@ -7,3 +7,7 @@
 - `v04/`: 메인 시나리오 시험판
 - `online/`: 예전 온라인판
 - `server/`: Supabase 데이터베이스 표와 판정 함수
+
+## 그림 출처
+
+- 단판 팀전의 아이콘: [game-icons.net](https://game-icons.net) (Lorc, Delapouite 외), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
