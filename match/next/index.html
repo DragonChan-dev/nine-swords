@@ -303,6 +303,8 @@ button.pri .gi svg,.on>.gi svg{color:inherit}button:disabled .gi svg{color:var(-
 .mapwrap{position:fixed;inset:0;background:#0f0e0c;overflow:hidden}.mapwrap::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 150px 24px #0b0a09c0;z-index:4}
 .mapin{position:absolute;inset:0}.mapbox{position:relative;width:100%;height:100%;overflow:auto;scrollbar-width:none;cursor:grab;background:#0f0e0c}.mapbox::-webkit-scrollbar{display:none}.mapbox.drag{cursor:grabbing}
 #c3d{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
+.uplt{transform:scale(var(--pk,1));pointer-events:none}.uplt.pm{transform:scale(var(--pm,1))}
+.lbl.pn{font-weight:900!important;stroke-width:0!important}.lbl.mlv{font-size:7.2px!important;fill:#c9bda4!important}
 .lbl{font:700 9px 'Noto Sans KR',sans-serif;fill:#efe6d3;stroke:#0b0a09;stroke-width:2.4px;paint-order:stroke;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 #pop{border:1px solid var(--go);background:var(--p);box-shadow:var(--edge);z-index:6;width:250px;padding:10px}#pop .ph b{font:700 15px 'Gowun Batang',serif;color:var(--gh)}
 
@@ -969,6 +971,9 @@ function tick(force){
 function hexPts(x,y,s){let p='';for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-90);p+=`${(x+s*Math.cos(a)).toFixed(1)},${(y+s*Math.sin(a)).toFixed(1)} `}return p}
 // 체스 말 모양: 보병·창병=폰, 기병류=나이트, 사격·마법=비숍, 공성=룩, 성기사단=퀸
 const PSLOT=(n,i)=>([[[0,0]],[[-10,1],[10,-1]],[[-9,-5],[9,-5],[0,8]],[[-9,-6],[9,-6],[-9,7],[9,7]],[[-10,-7],[10,-7],[-10,7],[10,7],[0,0]],[[-11,-7],[0,-8],[11,-7],[-11,7],[0,8],[11,7]]][Math.min(n,6)-1]||[[0,0]])[i]||[0,0];
+// 한 칸 안에서 부대가 서는 자리. 성에서는 성문 앞에 모여 섬
+const CSLOT=[[[0,9]],[[-9,9],[9,9]],[[-12.6,9],[0,9],[12.6,9]],[[-6.4,0],[6.4,0],[-6.4,9],[6.4,9]],[[-6.4,0],[6.4,0],[-12.6,9],[0,9],[12.6,9]]];
+const slotOf=(t,n,i)=>t.kind==='castle'?CSLOT[Math.min(n,5)-1][i]||[0,9]:PSLOT(n,i);
 const PSH={I:'p',s:'p',c:'n',K:'n',M:'n',a:'b',L:'b',B:'b',X:'b',H:'b',D:'b',k:'r',E:'r',R:'r',P:'q'};
 const PCP={p:'M-5 3 L-3 -4 L3 -4 L5 3 Z M0 -13 a5 5 0 1 0 .01 0 Z',n:'M-6 3 L-5 -3 Q-7 -9 -2 -14 L-.5 -18 L1.5 -14 Q7 -12 7.5 -6 Q7.5 -4 5.5 -4 L2 -6 L5 3 Z',b:'M-5 3 L-3 -5 L3 -5 L5 3 Z M0 -17 Q5 -12 3.6 -6 L-3.6 -6 Q-5 -12 0 -17 Z M0 -21 a1.8 1.8 0 1 0 .01 0 Z',r:'M-6 3 L-5 -8 L5 -8 L6 3 Z M-7 -8 L-7 -15 L-4.5 -15 L-4.5 -12 L-1.3 -12 L-1.3 -15 L1.3 -15 L1.3 -12 L4.5 -12 L4.5 -15 L7 -15 L7 -8 Z',q:'M-5 3 L-3 -6 L3 -6 L5 3 Z M-6 -6 L-7.5 -15 L-3.5 -10.5 L0 -17 L3.5 -10.5 L7.5 -15 L6 -6 Z'};
 function pieceSvg(x,y,sh,c,st,sw,sc=1){const g=`translate(${x} ${y+2*sc}) scale(${sc})`;return`<ellipse cx="${x}" cy="${y+12*sc}" rx="${11*sc}" ry="${3.2*sc}" fill="#0007"/><g transform="${g}" stroke="${st}" stroke-width="${sw}" stroke-linejoin="round"><ellipse cx="0" cy="9" rx="10" ry="3" fill="${mix(c,'#000000',.55)}"/><rect x="-10" y="5" width="20" height="4" fill="${mix(c,'#000000',.4)}" stroke="none"/><ellipse cx="0" cy="5" rx="10" ry="3" fill="${mix(c,'#000000',.2)}"/><rect x="-10" y="5" width="20" height="4" fill="url(#pshade)" stroke="none"/><path d="${PCP[sh]}" fill="${c}"/><path d="${PCP[sh]}" fill="url(#pshade)" stroke="none"/><ellipse cx="-2.2" cy="${sh==='r'?-11:sh==='n'?-11:-13}" rx="2.2" ry="1.6" fill="url(#pspec)" stroke="none"/></g>`}
@@ -976,14 +981,14 @@ function towerSvg(x,y,c,lv,mine){const d=mix(c,'#000000',.45),lt=mix(c,'#ffffff'
 function piecesSvg(){const me=L[G.me];let s='',ln2='';
  const stk={};G.A.forEach(a=>{if(!a.dead)(stk[a.tile]=stk[a.tile]||[]).push(a)});
  Object.entries(stk).forEach(([X,as])=>{const t=T[X];if(as.length>1||t.brawl&&t.mon){const hs=new Set(as.map(a=>L[a.lord].h));if(hs.size>1||t.mon)s+=`<polygon points="${hexPts(t.x,t.y,SZ-2)}" fill="none" stroke="#c9685a" stroke-width="2.5" stroke-dasharray="4 3"><animate attributeName="stroke-dashoffset" values="0;14" dur="1s" repeatCount="indefinite"/></polygon><text class="lbl" x="${t.x}" y="${t.y-SZ+3}" style="font-size:8px;fill:${t.peace?'#b9c3c4':'#c9685a'}">${t.peace?'🤝대치':'⚔️난전'}</text>`}});
- G.A.forEach(a=>{if(a.dead)return;const l=L[a.lord],t0=T[a.tile];const mine=a.lord===me.id,ally=l.h===me.h;const sk=stk[a.tile],ci=sk.indexOf(a),cn=sk.length+(t0.mon?1:0),sc=cn>2?.55:cn>1?.7:1;const ps=PSLOT(cn,ci);const t=cn>1?{x:t0.x+ps[0],y:t0.y+ps[1]}:t0;
+ G.A.forEach(a=>{if(a.dead)return;const l=L[a.lord],t0=T[a.tile];const mine=a.lord===me.id,ally=l.h===me.h;const sk=stk[a.tile],ci=sk.indexOf(a),cas=t0.kind==='castle',cn=sk.length+(t0.mon?1:0),sc=cas?(cn>2?.45:.55):cn>2?.55:cn>1?.7:1;const ps=slotOf(t0,cn,ci);const t=cn>1||cas?{x:t0.x+ps[0],y:t0.y+ps[1]}:t0;
   if(a.ord&&ally&&!(mine&&shotPlan(a))){const g=T[a.ord.to];ln2+=`<line x1="${t.x}" y1="${t.y}" x2="${g.x}" y2="${g.y}" stroke="${mine?'#d8bd84':mix(H[l.h].c,'#ffffff',.5)}" stroke-width="${mine?2.5:1.8}" stroke-dasharray="${a.ord.k==='atk'?'2 0':'5 4'}" opacity=".85" marker-end="url(#ar)"/>`;if(mine&&a.ord.k==='atk')ln2+=`<circle class="tgtp" cx="${g.x}" cy="${g.y}" r="${SZ*.8}" fill="none" stroke="#c9685a" stroke-width="3"/><text class="emo tgtp" x="${g.x+12}" y="${g.y-12}" font-size="13">🎯</text>`}
-  const d3=typeof P3!=='undefined'&&P3.on&&P3.ok,bx=d3?13.5:9,by=d3?8:-9,bd=mine?'#d8bd84':ally?'#ffffff':'#1a1a1a';if(d3)G.p3.push({id:a.id,ty:a.sup?'W':a.type,x:t.x,y:t.y,h:l.h,bd,sc,own:ally,hero:!!a.hero,go:a.ord&&T[a.ord.to]?[T[a.ord.to].x,T[a.ord.to].y]:null,X:a.tile});
-  if(cn>1){s+=`<g class="pc">`+(d3?'':pieceSvg(t.x,t.y,PSH[a.type]||'p',H[l.h].c,mine?'#d8bd84':ally?'#ffffff':'#111',mine?2:ally?1.3:1,sc))+`<text class="lbl" x="${t.x}" y="${t.y+9}" style="font-size:7px">${a.n}</text></g>`;return}
+  const d3=typeof P3!=='undefined'&&P3.on&&P3.ok,bd=mine?'#d8bd84':ally?'#ffffff':'#1a1a1a';if(d3)G.p3.push({id:a.id,ty:a.sup?'W':a.type,x:t.x,y:t.y,h:l.h,bd,sc,own:ally,hero:!!a.hero,go:a.ord&&T[a.ord.to]?[T[a.ord.to].x,T[a.ord.to].y]:null,X:a.tile});
+  if(cn>1||cas){s+=`<g class="pc">`+(d3?'':pieceSvg(t.x,t.y,PSH[a.type]||'p',H[l.h].c,mine?'#d8bd84':ally?'#ffffff':'#111',mine?2:ally?1.3:1,sc))+unitPlate(a,t.x,t.y+(cas?7:9),mine,ally,t0,cas&&cn>2?3:cn>2||cas&&cn>1?2:1)+'</g>';return}
   s+=`<g class="pc">`+(d3?'':pieceSvg(t.x,t.y,PSH[a.type]||'p',H[l.h].c,mine?'#d8bd84':ally?'#ffffff':'#111',mine?2:ally?1.3:1));
   if(mine&&!a.ord&&!a.op&&G.selA!==a.id)s+=`<g${d3?` transform="translate(-4 -2)"`:''}><circle cx="${t.x-10}" cy="${t.y-12}" r="6" fill="#d8bd84" stroke="#14110e" stroke-width="1.2"><animate attributeName="r" values="5.5;7;5.5" dur="1.2s" repeatCount="indefinite"/></circle><text x="${t.x-10}" y="${t.y-12}" style="font:900 9px sans-serif;fill:#14110e" text-anchor="middle" dominant-baseline="central">!</text></g>`;
   if(G.selA===a.id)s+=`<circle cx="${t.x}" cy="${t.y}" r="18" fill="none" stroke="#d8bd84" stroke-width="2.5" stroke-dasharray="4 3"><animate attributeName="r" values="16;19;16" dur="1s" repeatCount="indefinite"/></circle>`;
-  s+=`<circle cx="${t.x+bx}" cy="${t.y+by}" r="${d3?5.6:6.5}" fill="#14110e" stroke="${mine?'#d8bd84':'#ffffff55'}" stroke-width="1"/><text class="emo" x="${t.x+bx}" y="${t.y+by}" font-size="8"${d3?` style="font-size:8px"`:''}>${UT[a.type].ic}</text><text class="lbl" x="${t.x}" y="${t.y+17}">${a.n}</text>${a.hero&&!d3?`<text class="emo" x="${t.x-9}" y="${t.y-14}" font-size="10">👑</text>`:''}${a.op&&ally?`<text class="emo" x="${t.x-11}" y="${t.y-11}" font-size="9">🚩</text>`:''}</g>`});
+  s+=unitPlate(a,t.x,t.y+15,mine,ally,t0,0)+`${a.hero&&!d3?`<text class="emo" x="${t.x-9}" y="${t.y-14}" font-size="10">👑</text>`:''}${a.op&&ally?`<text class="emo" x="${t.x-11}" y="${t.y-11}" font-size="9">🚩</text>`:''}</g>`});
  G.ops.forEach(op=>{if(op.done)return;const t=T[op.X];const mineH=op.h===me.h;const hz=hostile(L[op.leader],op.X);const vs=hz&&(hz.k==='castle'?hz.o.h:hz.k==='army'?L[hz.b.lord].h:-1);
   if(op.kind==='atk'&&(mineH||vs===me.h)){const left=Math.max(0,op.go-G.tick);if(!mineH)s+=`<circle cx="${t.x}" cy="${t.y}" r="24" fill="none" stroke="${mineH?'#d8bd84':'#c9685a'}" stroke-width="3" stroke-dasharray="6 4"><animate attributeName="stroke-dashoffset" values="0;20" dur="1s" repeatCount="indefinite"/></circle><text class="lbl" x="${t.x}" y="${t.y-26}" style="font-size:11px;fill:${mineH?'#d8bd84':'#d9a096'}">${mineH?'⚔️':'⚠️'}${left?left:'돌격!'}</text>`;
    if(mineH&&left)Object.entries(op.slots).forEach(([id,sl])=>{const a=G.A.find(x=>x.id==id);if(!a||a.tile===sl)return;const q=T[sl];s+=`<polygon points="${hexPts(q.x,q.y,SZ-5)}" fill="none" stroke="${mix(H[me.h].c,'#ffffff',.4)}" stroke-width="1.5" stroke-dasharray="3 3"/><text class="emo" x="${q.x}" y="${q.y}" font-size="11" opacity=".55">${UT[a.type].ic}</text>`})}});
@@ -1189,7 +1194,7 @@ function setZoom(nz,cx,cy){const b=$('#mapbox'),svg=$('#map');const oz=G.zoom||1
 })();
 $('#map').addEventListener('click',e=>{if(G.dragged&&Date.now()-G.dragged<200)return;const g=e.target.closest('.t');if(!g||!G.started)return;const id=+g.dataset.id;const me=L[G.me];const a=OCC[id];
  {const sk=armiesAt(id),my=sk.filter(x=>x.lord===me.id);const s0=G.selA&&T[id].kind==='castle'?G.A.find(x=>x.id===G.selA&&!x.dead):null;if(my.length&&!(s0&&s0.tile!==id)){let pk=my[0];
-  if(sk.length>1){const svg=$('#map'),m=svg.getScreenCTM();if(m){const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());const t=T[id],cn=sk.length+(t.mon?1:0);let bd=1e9;my.forEach(x=>{const ps=PSLOT(cn,sk.indexOf(x)),dx=t.x+ps[0]-pt.x,dy=t.y+ps[1]-pt.y,d=dx*dx+dy*dy;if(d<bd){bd=d;pk=x}})}}
+  if(sk.length>1){const svg=$('#map'),m=svg.getScreenCTM();if(m){const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());const t=T[id],cn=sk.length+(t.mon?1:0);let bd=1e9;my.forEach(x=>{const ps=slotOf(t,cn,sk.indexOf(x)),dx=t.x+ps[0]-pt.x,dy=t.y+ps[1]-pt.y,d=dx*dx+dy*dy;if(d<bd){bd=d;pk=x}})}}
   G.selA=G.selA===pk.id?null:pk.id;G.sel=id;G.pop=null;render();return}}
  const sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null;
  if(sa){cmdTo(id);return}
@@ -1227,6 +1232,14 @@ const edgeNb=(t,i)=>{const[dc,dr]=EDGE[t.r&1][i],c=t.c+dc,r=t.r+dr;return c>=0&&
 const cornersOf=(t,s)=>hexPts(t.x,t.y,s).trim().split(' ');
 const mlbl=(x,y,s,txt,c='')=>`<text class="lbl" x="${x}" y="${y}" style="font-size:${s}px${c?`;fill:${c}`:''}">${txt}</text>`;
 const hpBar=(x,y,w,f,c)=>`<rect x="${x-w/2-.8}" y="${y-.8}" width="${w+1.6}" height="4.4" fill="#0b0a09"/><rect x="${x-w/2}" y="${y}" width="${Math.max(0,Math.min(1,f)*w)}" height="2.8" fill="${c}"/>`;
+// 부대 이름표: 병종 그림과 병사 수를 한 판에. 테두리 금색 = 내 부대, 밝은색 = 우리 편, 가문 색 = 상대, 붉은 바탕 = 싸우는 중
+// size 0 = 한 부대, 1 = 두 부대, 2 = 셋 이상이 한 칸에 있을 때, 3 = 성에 셋 이상 있을 때(숫자만)
+const TYICO=t=>emoKey(UT[t].ic);
+function unitPlate(a,x,y,mine,ally,t,size){const w=[27,20,17,13][size],h=[10.5,8.5,7.5,7.5][size],fs=[8.8,7.2,6.4,6.4][size],i=[8.6,6.6,5.6,0][size],tone=toneTo(toneH(L[a.lord].h),'#ffffff',.18),fight=t.brawl&&!t.peace,weak=a.n<10;
+ return`<g transform="translate(${x} ${y})"><g class="uplt${size?' pm':''}"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="1.2" fill="${fight?'#4a1712':'#100e0c'}" fill-opacity=".92" stroke="${mine?C_GOLD:ally?C_LAND:tone}" stroke-width="${mine?1.1:.9}"/>${i?`<rect x="${-w/2}" y="${-h/2}" width="${h-.6}" height="${h}" rx="1.2" fill="${tone}" fill-opacity=".55"/>`+icoAt(TYICO(a.type),-w/2+h/2-.2,0,i,'#f0e7d2'):''}<text class="lbl pn" x="${i?(h-.6)/2:0}" y=".3" style="font-size:${fs}px${weak?';fill:#e08a78':''}">${a.n}</text></g></g>`}
+// 성 이름표: 이름, 성 병사 수, 성벽
+function castlePlate(l,m,ally){const w=34,c=m?C_GOLD:ally?C_LAND:toneTo(toneH(l.h),'#ffffff',.18),f=Math.max(0,Math.min(1,chpOf(l)/chpMax(l)));
+ return`<rect x="${-w/2}" y="-5.5" width="${w}" height="11" rx="1.2" fill="#100e0c" fill-opacity=".92" stroke="${c}" stroke-width="${m?1.1:.9}"/>${icoAt('castle',-w/2+6.5,-1,8,c)}<text class="lbl pn" x="4.5" y="-.8" style="font-size:8.8px">${gsum(l)}</text><rect x="${-w/2+1.2}" y="3.2" width="${w-2.4}" height="1.5" fill="#2b2622"/><rect x="${-w/2+1.2}" y="3.2" width="${(w-2.4)*f}" height="1.5" fill="${ally?'#8f9c6a':'#a33a30'}"/>${m||ally?`<text class="lbl" x="0" y="-10.5" style="font-size:7.6px;fill:${c}">${m?'내 성':l.name}</text>`:''}`}
 // 1) 땅바닥
 function tileSvg(t){const me=L[G.me],o=owner(t);
  if(GND.ready){const own=t.lord>=0&&!t.ash;return`<g class="t" data-id="${t.id}"><polygon class="hx" points="${hexPts(t.x,t.y,SZ)}" fill="${own?toneH(o):'#0b0a09'}" fill-opacity="${own?.2:t.ash?.72:0}" stroke="#0b0a09" stroke-opacity=".42" stroke-width=".9"/></g>`}
@@ -1247,8 +1260,7 @@ function featSvg(t){const me=L[G.me],x=t.x,y=t.y;let s='';
  if(t.kind==='capital')s+=`<image href="${IMG[H[t.h].k]}" x="${x-15}" y="${y-15}" width="30" height="30" clip-path="url(#cc)"/>`;
  if(t.kind==='castle'){const l=L[t.lord],m=l.human,ally=l.h===me.h;
   s+=`<image href="${castleImg(l.h)}" x="${x-26}" y="${y-34}" width="52" height="52"/>`+
-   mlbl(x,y+7.5,9.5,gsum(l))+hpBar(x,y+15,30,chpOf(l)/chpMax(l),ally?'#8f9c6a':'#a33a30');
-  if(m||ally)s+=mlbl(x,y-28,m?9:8,m?'내 성':l.name,m?C_GOLD:C_LAND);
+   `<g transform="translate(${x} ${y-29})"><g class="uplt">${castlePlate(l,m,ally)}</g></g>`;
   if(l.swords>0)s+=icoAt('sword',x+17,y-17,12,C_GOLD)+mlbl(x+26,y-16,8.5,l.swords,C_GOLD);
   if(l.shield>0)s+=`<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#b9c3c4" stroke-width="1.5" stroke-dasharray="3 2"/>`}
  if(t.tower){const w=t.tower,c=w.lord===me.id?C_GOLD:toneTo(toneH(L[w.lord].h),'#ffffff',.25),mx=w.fort?FORT_HP:twHp(w.lv);
@@ -1256,7 +1268,7 @@ function featSvg(t){const me=L[G.me],x=t.x,y=t.y;let s='';
   if(twBusy(w))s+=icoAt('hammer',x+12,y-12,10,C_GOLD)+mlbl(x+12,y-3,7,((w.bld>G.tick?w.bld:w.up.end)-G.tick)+'턴');
   if(w.hp<mx)s+=hpBar(x,y+14,20,w.hp/mx,L[w.lord].h===me.h?'#8f9c6a':'#a33a30')}
  if(t.mon&&!t.ash){const bk=t.brawl?armiesAt(t.id).length:0,ps=bk?PSLOT(bk+1,bk):[0,0],mx=x+ps[0],my=y+ps[1],df=monDiff(t.mon),r=bk?7:11,k=monTy(t.mon);
-  s+=`<circle cx="${mx}" cy="${my-(bk?1:0)}" r="${r}" fill="#14110e" fill-opacity=".78" stroke="${df?df.c:'#5a5044'}" stroke-opacity=".75" stroke-width="1"/>`+icoAt(k,mx,my-1,r*1.4,t.mon.el?C_GOLD:'#b3a68f')+mlbl(mx,my+(bk?8:12.5),bk?7:8,t.mon.lv);
+  s+=`<circle cx="${mx}" cy="${my-(bk?1:0)}" r="${r}" fill="#14110e" fill-opacity=".78" stroke="${df?df.c:'#5a5044'}" stroke-opacity=".75" stroke-width="1"/>`+icoAt(k,mx,my-1,r*1.4,t.mon.el?C_GOLD:'#b3a68f')+`<g transform="translate(${mx} ${my+(bk?7:10.5)})"><g class="uplt${bk?' pm':''}"><text class="lbl mlv" x="0" y="0">Lv${t.mon.lv}</text></g></g>`;
   if(t.mon.el&&!bk)s+=icoAt(t.mon.el>1?'crown':'star',x+11,y-10,9,C_GOLD);
   if(t.mon.hp<t.mon.max)s+=hpBar(x,y+17,20,t.mon.hp/t.mon.max,'#a33a30')}
  if(t.hid||t.sword)s+=`<polygon points="${hexPts(x,y,SZ-2)}" fill="${C_GOLD}" fill-opacity=".08" stroke="${C_GOLD}" stroke-width="1.8"/>`+icoAt('sword',x+11,y-11,13,'#e6d2a4');
@@ -2319,7 +2331,8 @@ function*paintGround(cv){
   cx.restore();if(!(++n%250))yield}
  cv.width=W0;cv.height=H0;cv.getContext('2d').drawImage(fr,0,0)}
 const gndKey=()=>COLS+'x'+ROWS+(G.match.riv||[]).join('|')+T.map(t=>(t.ter||'_')[0]+(t.ter||'__')[1]+(t.site||'')).join('');
-function gndSize(){const c=$('#ground'),m=$('#map');if(c&&m){c.style.width=m.getAttribute('width')+'px';c.style.height=m.getAttribute('height')+'px'}}
+// 지도를 작게 볼수록 이름표는 덜 줄어들게 함
+function gndSize(){{const z=G.zoom||1,k=clamp(1.2/z,1,1.32),e=$('#mapbox');if(e){e.style.setProperty('--pk',k.toFixed(2));e.style.setProperty('--pm',Math.min(k,1.12).toFixed(2))}}const c=$('#ground'),m=$('#map');if(c&&m){c.style.width=m.getAttribute('width')+'px';c.style.height=m.getAttribute('height')+'px'}}
 // 판이 바뀌었을 때만 새로 그림. 다 그려질 때까지는 예전처럼 단색 칸이 보임
 function gndCheck(){if(!G.match||G.headless||!T.length||T.length!==COLS*ROWS)return;gndSize();const k=gndKey();if(k===GND.key)return;GND.key=k;GND.ready=false;const id=++GND.job,cv=$('#ground');cv.width=cv.height=1;const it=paintGround(cv);
  const go=()=>{if(id!==GND.job)return;const t0=performance.now();try{while(performance.now()-t0<14)if(it.next().done){GND.ready=true;render();return}}catch(e){console.error('ground',e);return}setTimeout(go,0)};setTimeout(go,30)}
