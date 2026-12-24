@@ -1951,7 +1951,7 @@ function sendSup(a){const me=L[a.lord];const n=Math.min(me.g[a.type],fieldLeft(m
 // 이번 턴에 도착하는 이동 명령이 있으면 그 칸 번호, 아니면 null
 function aimOf(a){const o=a&&a.ord;if(!o||o.k!=='move'||a.sup||!rng(a.type)||!T[o.to]||o.to===a.tile||T[o.to].kind==='castle'||hostile(L[a.lord],o.to))return null;
  return reachOf(a,UT[a.type].mv)[o.to]<=UT[a.type].mv?o.to:null}
-function aimTgts(a,M){const l=L[a.lord],rg=rng(a.type);return T.filter(t=>{if(t.id===M||t.kind==='capital'||hdi(M,t.id)>rg)return false;const hz=hostile(l,t.id);return hz&&hz.k!=='demon'}).map(t=>t.id)}
+function aimTgts(a,M){const l=L[a.lord],rg=rng(a.type);return T.filter(t=>{if(t.id===M||t.kind==='capital'||hdi(M,t.id)>rg)return false;const hz=hostile(l,t.id);return hz}).map(t=>t.id)}
 {const _c=cmdTo;cmdTo=function(X){const me=L[G.me],sa=G.selA?G.A.find(x=>x.id===G.selA&&!x.dead):null,M=aimOf(sa);
  if(M!=null){
   if(X===M){if(sa.ord.then){delete sa.ord.then;toast('🦶 쏘지 않고 이동만 해요');render()}return}
@@ -1965,8 +1965,8 @@ function aimTgts(a,M){const l=L[a.lord],rg=rng(a.type);return T.filter(t=>{if(t.
  const from=a.tile,w=a.wait||0,r=_s.apply(this,arguments);if(a.dead||a.acted===G.tick||T[a.tile].brawl)return r;
  const moved=a.tile!==from;if(!moved&&(a.wait||0)<=w)return r;
  const l=L[a.lord],rg=rng(a.type),mf=moved&&a.type!=='M'?.7:1,b=th.army?G.A.find(x=>x.id===th.army&&!x.dead):null;let X=th.army?(b?b.tile:-1):th.to,hz=T[X]?hostile(l,X):null;
- if(!hz||hz.k==='demon'||hdi(a.tile,X)>rg){hz=null;let g=null;for(const q of G.A)if(!q.dead&&L[q.lord].h!==l.h&&hdi(a.tile,q.tile)<=rg&&(!g||q.n<g.n))g=q;if(g){X=g.tile;hz=hostile(l,X)}}
- if(hz&&hz.k!=='demon'){a.ord={k:'atk',to:X,army:hz.k==='army'?hz.b.id:null};shoot(a,X,hz,mf)}
+ if(!hz||hdi(a.tile,X)>rg){hz=null;let g=null;for(const q of G.A)if(!q.dead&&L[q.lord].h!==l.h&&hdi(a.tile,q.tile)<=rg&&(!g||q.n<g.n))g=q;if(g){X=g.tile;hz=hostile(l,X)}}
+ if(hz){a.ord={k:'atk',to:X,army:hz.k==='army'?hz.b.id:null};shoot(a,X,hz,mf)}
  else if(a.tile===o.to&&l.human)log(`🏹 ${UT[a.type].n}이 도착했지만 쏘려던 적이 사거리를 벗어났어요.`,1);
  return r}}
 // 지도 표시: 갈 칸에서 닿는 적만 빨강, 사거리는 옅게, 이동 뒤 쏘는 선
@@ -1990,7 +1990,7 @@ const planN=(a,i)=>{const s=UT[a.type].slow;return s?s*Math.ceil(i/UT[a.type].mv
 function shotPlan(a){const o=a&&a.ord,rg=a?rng(a.type):0;if(!o||!rg||a.sup||a.dead||!T[o.to]||o.to===a.tile)return null;
  if(o.k==='move'){if(T[o.to].kind==='castle')return null;const p=safePath(a)||pathTo(a,o.to);if(!p||p.length<2)return null;const th=o.then,b=th&&th.army?G.A.find(x=>x.id===th.army&&!x.dead):null;
   return{p,M:o.to,X:th?(b?b.tile:th.to):null,n:planN(a,p.length-1)}}
- if(o.k!=='atk'||o.demon)return null;const b=o.army?G.A.find(x=>x.id===o.army&&!x.dead):null,X=b?b.tile:o.to;if(hdi(a.tile,X)<=rg)return null;
+ if(o.k!=='atk')return null;const b=o.army?G.A.find(x=>x.id===o.army&&!x.dead):null,X=b?b.tile:o.to;if(hdi(a.tile,X)<=rg)return null;
  const q=pathTo(a,X);if(!q)return null;const i=q.findIndex(n=>hdi(n,X)<=rg);if(i<1)return null;return{p:q.slice(0,i+1),M:q[i],X,n:planN(a,i)}}
 {const _r=rangeSvg;rangeSvg=function(){let s=_r.apply(this,arguments);try{G.A.forEach(a=>{if(a.dead||a.lord!==G.me)return;const w=shotPlan(a);if(!w)return;const m=T[w.M],x=w.X!=null?T[w.X]:null,pts=w.p.map(n=>`${T[n].x},${T[n].y}`).join(' ');
   s+=`<g pointer-events="none" class="plan"><polyline points="${pts}" fill="none" stroke="#000b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pts}" fill="none" stroke="#d8bd84" stroke-width="3" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round"/>`;
