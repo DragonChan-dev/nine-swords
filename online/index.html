@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>9가지 문장 전쟁</title>
-<meta name="claude:search" content="내 성 하나로 시작해 필드 몬스터를 사냥해 성 레벨을 올리고, 건물을 짓고, 내 땅에 붙은 칸을 점령해 넓혀 가는 육각 지도 영지 전략 게임 시제품. 9개 가문의 AI 영주들과 땅을 다투고, 매일 검의 시간에 가문이 집결해 적 본성을 쳐서 검을 빼앗는다. 9검이 한 가문에 모이면 마신이 깨어나 지도를 불태운다.">
+<meta name="claude:search" content="내 성 하나로 시작해 필드 몬스터를 사냥해 성 레벨을 올리고, 건물을 짓고, 내 땅에 붙은 칸을 점령해 넓혀 가는 육각 지도 영지 전략 게임 시제품. 9개 가문의 AI 영주들과 땅을 다투고, 매일 검의 시간에 가문이 집결해 적 본성을 쳐서 검을 빼앗는다.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -120,7 +120,7 @@ const BASE={knight:{atk:8,def:10,hp:160},archer:{atk:16,def:4,hp:110},builder:{a
 const needXp=lv=>Math.round(60*Math.pow(lv,1.6));
 // ===== RPG 요소 (서버와 같은 공식) =====
 const hNeed=l=>Math.round(100*l+2.65*l*(l-1)); // 주인공 Lv.l+1이 되는 누적 경험치
-const SK=[['str','💪','힘','주인공 공격 +1','사냥·전투'],['int','🧠','지능','건물 비용 -2%','건물·땅 넓히기'],['mnd','🧘','정신','주인공 체력 +6, 방어 +0.5','훈련·성 지키기'],['rom','🌹','낭만','집결·방어 지원 +3%, 전리품 +2%','가문 집결·마신']];
+const SK=[['str','💪','힘','주인공 공격 +1','사냥·전투'],['int','🧠','지능','건물 비용 -2%','건물·땅 넓히기'],['mnd','🧘','정신','주인공 체력 +6, 방어 +0.5','훈련·성 지키기'],['rom','🌹','낭만','집결·방어 지원 +3%, 전리품 +2%','가문 집결']];
 const skCost=i=>i<10?[10,12,14,16,18,21,24,27,30,35][i]:Math.min(60,38+3*(i-10));
 function skInfo(p){p=p||0;let n=0;while(p>=skCost(n)){p-=skCost(n);n++}return{n,p,c:skCost(n)}}
 const skl=(l,k)=>skInfo((l.sk||{})[k]).n;
@@ -335,7 +335,7 @@ function renderRank(){
 function renderTitles(){
  const l=me(),el=$('#titles'),own=new Set(l.ach||[]);const open=el.open;
  el.innerHTML=`<summary>🏅 칭호 ${own.size}/${ACH.length}</summary><p class="mut" style="font-size:12px">얻으면 골드를 받아요 (동 5 · 은 15 · 금 30 · 다이아·희귀 60). 얻은 칭호를 누르면 이름 옆에 달아요.</p>
- <div class="row">${ACH.map(([k,n,t,d])=>own.has(k)?`<button class="tiny" data-tt="${k}" style="border-color:${TIER[t][1]};${l.title===k?'background:#3d301b':''}" title="${d}"><span style="color:${TIER[t][1]}">●</span> ${n}</button>`:`<button class="tiny" disabled title="${d}">🔒 ${t==='r'?'???':n} <small>${t==='r'?'':d}</small></button>`).join('')}</div>`;
+ <div class="row">${ACH.map(([k,n,t,d])=>own.has(k)?`<button class="tiny" data-tt="${k}" style="border-color:${TIER[t][1]};${l.title===k?'background:#3d301b':''}" title="${d}"><span style="color:${TIER[t][1]}">●</span> ${n}</button>`:`<button class="tiny" disabled title="${t==='r'?'':d}">🔒 ${t==='r'?'???':n} <small>${t==='r'?'':d}</small></button>`).join('')}</div>`;
  el.open=open;
  el.querySelectorAll('[data-tt]').forEach(b=>b.onclick=()=>call('do_title',{p_k:l.title===b.dataset.tt?'':b.dataset.tt}));
 }
